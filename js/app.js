@@ -2823,9 +2823,13 @@ class RideCompareApp {
     this.selectedDestination = fullDest;
     this.selectedDropName = name;
     this.selectedDropSub = city || 'Kolhapur';
+    this.selectedDropCoords = this.getCoordinatesFor(name, this.selectedDropCoords);
     this.hasDropSelected = true;
     this.hasPickupSelected = true;
     this.pickupLocationName = pickup;
+    if (pickup && !pickup.toLowerCase().includes('current location')) {
+      this.pickupCoords = this.getCoordinatesFor(pickup, this.pickupCoords);
+    }
 
     // Synchronize Home Screen pickup and drop displays
     const dropText = document.getElementById('home-drop-text');
@@ -2957,6 +2961,7 @@ class RideCompareApp {
     this.selectedDestination = `${name}, ${city}`;
     this.selectedDropName = name;
     this.selectedDropSub = city;
+    this.selectedDropCoords = this.getCoordinatesFor(name, this.selectedDropCoords);
     this.hasDropSelected = true;
 
     // Update Drop Location Card text on Home Screen
@@ -3268,15 +3273,22 @@ class RideCompareApp {
       dropName = 'Shri Ambabai Mahalaxmi Temple';
     }
 
-    // Resolve Pickup & Drop Coordinates
+    // Resolve Pickup & Drop Coordinates (prefer exact coordinates already chosen on map/GPS/presets)
+    const isLivePickup = !pickupName || pickupName.toLowerCase().includes('current location') || pickupName.toLowerCase().includes('your location') || pickupName.toLowerCase().includes('live gps');
     let pickupCoords = null;
-    if (pickupName.toLowerCase() !== 'current location') {
-      pickupCoords = this.getCoordinatesFor(pickupName, null) || this.pickupCoords;
+    if (isLivePickup) {
+      pickupCoords = this.pickupCoords || this.userCoords || this.currentLiveLocationCoords;
+    } else if (this.hasPickupSelected && this.pickupCoords && this.pickupCoords.lat != null && this.pickupCoords.lng != null) {
+      pickupCoords = this.pickupCoords;
+    } else {
+      pickupCoords = this.getCoordinatesFor(pickupName, null) || this.pickupCoords || this.userCoords;
     }
     if (!pickupCoords) {
-      pickupCoords = this.pickupCoords || this.userCoords || { lat: 16.7028, lng: 74.2405 };
+      pickupCoords = { lat: 16.7028, lng: 74.2405 };
     }
-    let dropCoords = this.getCoordinatesFor(dropName, null) || this.selectedDropCoords || { lat: 16.6946, lng: 74.2238 };
+    let dropCoords = (this.hasDropSelected && this.selectedDropCoords && this.selectedDropCoords.lat != null && this.selectedDropCoords.lng != null)
+      ? this.selectedDropCoords
+      : (this.getCoordinatesFor(dropName, null) || this.selectedDropCoords || { lat: 16.6946, lng: 74.2238 });
 
     // Determine whether both pickup and drop fall within serviceable cities/areas
     const isPickupServiceable = this.isLocationServiceable(pickupName, this.pickupLocationFull, pickupCoords);
@@ -3400,10 +3412,11 @@ class RideCompareApp {
     const subdomains = ['a', 'b', 'c'];
 
     if (!this.resultsMap) {
+      const initCenter = this.pickupCoords || this.userCoords || { lat: 16.7050, lng: 74.2433 };
       this.resultsMap = L.map('results-live-leaflet-map', {
         zoomControl: false,
         attributionControl: false
-      }).setView([16.7050, 74.2433], 13);
+      }).setView([initCenter.lat, initCenter.lng], 13);
 
       this.resultsTileLayer = L.tileLayer(tileUrl, {
         maxZoom: 19,
@@ -3447,16 +3460,55 @@ class RideCompareApp {
   getCoordinatesFor(name, fallbackCoords) {
     if (!name) return fallbackCoords;
     const clean = name.toLowerCase().trim();
-    const found = KNOWN_LOCATIONS.find(loc => {
-      const locClean = loc.name.toLowerCase();
-      return locClean === clean || 
-             locClean.includes(clean) || 
-             clean.includes(locClean) || 
-             (loc.tags && loc.tags.some(t => clean.includes(t.toLowerCase())));
-    });
-    if (found) {
-      return { lat: found.lat, lng: found.lng };
+    const pool = [...(Array.isArray(this.currentNearbyPlaces) ? this.currentNearbyPlaces : []), ...KNOWN_LOCATIONS];
+
+    // 1. Exact place name match
+    const exactNameMatch = pool.find(loc => (loc.name || '').toLowerCase().trim() === clean);
+    if (exactNameMatch) {
+      return { lat: exactNameMatch.lat, lng: exactNameMatch.lng };
     }
+
+    // 2. Exact full tag match
+    const exactTagMatch = pool.find(loc =>
+      Array.isArray(loc.tags) && loc.tags.some(t => t.toLowerCase().trim() === clean)
+    );
+    if (exactTagMatch) {
+      return { lat: exactTagMatch.lat, lng: exactTagMatch.lng };
+    }
+
+    // 3. Containment match on place name (prefer longest match and closest to user)
+    if (clean.length >= 4) {
+      const nameMatches = pool.filter(loc => {
+        const locClean = (loc.name || '').toLowerCase().trim();
+        return locClean && (locClean.includes(clean) || clean.includes(locClean));
+      });
+      if (nameMatches.length > 0) {
+        const ref = this.userCoords || this.pickupCoords;
+        nameMatches.sort((a, b) => {
+          const lenDiff = b.name.length - a.name.length;
+          if (lenDiff !== 0) return lenDiff;
+          if (ref) {
+            return this.calculateHaversineDistance(ref.lat, ref.lng, a.lat, a.lng) -
+                   this.calculateHaversineDistance(ref.lat, ref.lng, b.lat, b.lng);
+          }
+          return 0;
+        });
+        return { lat: nameMatches[0].lat, lng: nameMatches[0].lng };
+      }
+    }
+
+    // 4. Specific multi-word or unique proper-noun tag match (never match generic words like 'mall', 'station', 'park')
+    const genericWords = new Set(['mall', 'station', 'railway', 'train', 'airport', 'park', 'garden', 'college', 'university', 'campus', 'hospital', 'medical', 'temple', 'mandir', 'fort', 'palace', 'lake', 'beach', 'home', 'tech', 'it park', 'central', 'bus stand', 'st stand', 'shopping', 'historic', 'monument']);
+    const specificTagMatch = pool.find(loc =>
+      Array.isArray(loc.tags) && loc.tags.some(t => {
+        const tl = t.toLowerCase().trim();
+        return tl.length >= 5 && !genericWords.has(tl) && clean.includes(tl);
+      })
+    );
+    if (specificTagMatch) {
+      return { lat: specificTagMatch.lat, lng: specificTagMatch.lng };
+    }
+
     return fallbackCoords;
   }
 
@@ -3482,24 +3534,27 @@ class RideCompareApp {
       dropName = 'Shri Ambabai Mahalaxmi Temple';
     }
 
-    // Resolve Pickup & Drop Coordinates
+    // Resolve Pickup & Drop Coordinates (prefer exact selected/detected coordinates over fuzzy lookup)
+    const isLivePickup = !pickupName || pickupName.toLowerCase().includes('current location') || pickupName.toLowerCase().includes('your location') || pickupName.toLowerCase().includes('live gps');
     let pickupCoords = null;
-    if (pickupName.toLowerCase() !== 'current location') {
-      pickupCoords = this.getCoordinatesFor(pickupName, null) || this.pickupCoords;
+    if (isLivePickup) {
+      pickupCoords = this.pickupCoords || this.userCoords || this.currentLiveLocationCoords;
+    } else if (this.hasPickupSelected && this.pickupCoords && this.pickupCoords.lat != null && this.pickupCoords.lng != null) {
+      pickupCoords = this.pickupCoords;
+    } else {
+      pickupCoords = this.getCoordinatesFor(pickupName, null) || this.pickupCoords || this.userCoords;
     }
     if (!pickupCoords) {
-      pickupCoords = this.pickupCoords || this.userCoords || { lat: 16.7028, lng: 74.2405 };
+      pickupCoords = { lat: 16.7028, lng: 74.2405 };
     }
 
-    let dropCoords = this.getCoordinatesFor(dropName, null) || this.selectedDropCoords || { lat: 16.6946, lng: 74.2238 };
+    let dropCoords = (this.hasDropSelected && this.selectedDropCoords && this.selectedDropCoords.lat != null && this.selectedDropCoords.lng != null)
+      ? this.selectedDropCoords
+      : (this.getCoordinatesFor(dropName, null) || this.selectedDropCoords || { lat: 16.6946, lng: 74.2238 });
 
-    // Ensure Pickup and Drop have distinct coordinates so the route polyline is always clearly visible
+    // Ensure Pickup and Drop have distinct coordinates so the route polyline is always clearly visible (without leaving the city!)
     if (Math.abs(pickupCoords.lat - dropCoords.lat) < 0.0008 && Math.abs(pickupCoords.lng - dropCoords.lng) < 0.0008) {
-      if (Math.abs(dropCoords.lat - 16.7028) < 0.005) {
-        pickupCoords = { lat: 16.6946, lng: 74.2238 };
-      } else {
-        pickupCoords = { lat: 16.7028, lng: 74.2405 };
-      }
+      pickupCoords = { lat: dropCoords.lat + 0.0025, lng: dropCoords.lng - 0.0025 };
     }
 
     this.currentLiveLocationCoords = pickupCoords;
@@ -4028,24 +4083,26 @@ class RideCompareApp {
     }
     displayDrop = this.cleanAddress(displayDrop);
 
-    // 3. Resolve Coordinates for Both Points
+    // 3. Resolve Coordinates for Both Points (prefer exact selected/detected coordinates)
     let pickupCoords = null;
-    if (pickupName && !isLivePickup) {
+    if (isLivePickup) {
+      pickupCoords = this.pickupCoords || this.userCoords || this.currentLiveLocationCoords;
+    } else if (this.hasPickupSelected && this.pickupCoords && this.pickupCoords.lat != null && this.pickupCoords.lng != null) {
+      pickupCoords = this.pickupCoords;
+    } else {
       pickupCoords = this.getCoordinatesFor(pickupName, null) || this.pickupCoords;
     }
     if (!pickupCoords) {
       pickupCoords = this.userCoords || this.pickupCoords || this.currentLiveLocationCoords || { lat: 16.7028, lng: 74.2405 };
     }
 
-    let dropCoords = this.getCoordinatesFor(dropName, null) || this.selectedDropCoords || { lat: 16.7020, lng: 74.2460 };
+    let dropCoords = (this.hasDropSelected && this.selectedDropCoords && this.selectedDropCoords.lat != null && this.selectedDropCoords.lng != null)
+      ? this.selectedDropCoords
+      : (this.getCoordinatesFor(dropName, null) || this.selectedDropCoords || { lat: 16.7020, lng: 74.2460 });
 
-    // Ensure pickup and drop coordinates don't collide
+    // Ensure pickup and drop coordinates don't collide (offset locally instead of jumping cities)
     if (Math.abs(pickupCoords.lat - dropCoords.lat) < 0.0008 && Math.abs(pickupCoords.lng - dropCoords.lng) < 0.0008) {
-      if (Math.abs(dropCoords.lat - 16.7020) < 0.005) {
-        pickupCoords = { lat: 16.7028, lng: 74.2405 };
-      } else {
-        pickupCoords = { lat: 16.7020, lng: 74.2460 };
-      }
+      pickupCoords = { lat: dropCoords.lat + 0.0025, lng: dropCoords.lng - 0.0025 };
     }
 
     // 4. Calculate Distance and Duration Accurately
@@ -10625,7 +10682,11 @@ console.log(res.data);</code>`;
     // Set pickup & destination
     this.selectedDestination = trip.destination;
     this.selectedDropName = trip.destination;
+    this.selectedDropCoords = this.getCoordinatesFor(trip.destination, this.selectedDropCoords);
     this.pickupLocationName = trip.origin;
+    if (trip.origin && !trip.origin.toLowerCase().includes('current location')) {
+      this.pickupCoords = this.getCoordinatesFor(trip.origin, this.pickupCoords);
+    }
     this.hasPickupSelected = true;
     this.hasDropSelected = true;
 
