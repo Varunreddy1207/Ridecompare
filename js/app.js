@@ -3799,11 +3799,63 @@ class RideCompareApp {
     return unique.join(', ');
   }
 
+  // Reset pickup and drop selections back to clean placeholder state
+  resetSearchInputs() {
+    this.pickupLocationName = '';
+    this.pickupLocationFull = '';
+    this.hasPickupSelected = false;
+    this.pickupCoords = this.userCoords ? { lat: this.userCoords.lat, lng: this.userCoords.lng } : null;
+
+    this.selectedDropName = '';
+    this.selectedDropSub = '';
+    this.selectedDestination = '';
+    this.selectedDropCoords = null;
+    this.hasDropSelected = false;
+
+    this.tempSelectedName = '';
+    this.tempSelectedSub = '';
+    this.tempSelectedCoords = null;
+    this.autoChainToDrop = false;
+    this.currentRoutePickupCoords = null;
+    this.currentRouteDropCoords = null;
+    this.currentRouteDistanceKm = null;
+    this.currentRouteDurationMins = null;
+
+    const pickupText = document.getElementById('home-pickup-text');
+    if (pickupText) {
+      pickupText.textContent = 'Select pickup point';
+      pickupText.classList.add('placeholder');
+      pickupText.classList.remove('animate-pulse');
+      pickupText.title = '';
+    }
+
+    const dropText = document.getElementById('home-drop-text');
+    if (dropText) {
+      dropText.textContent = 'Select destination';
+      dropText.classList.add('placeholder');
+      dropText.classList.remove('animate-pulse');
+      dropText.title = '';
+    }
+
+    const destInput = document.getElementById('search-destination-input');
+    if (destInput) destInput.value = '';
+    const deskSearchInput = document.getElementById('desktop-search-input');
+    if (deskSearchInput) deskSearchInput.value = '';
+    const modalSearchInput = document.getElementById('drop-map-search-input');
+    if (modalSearchInput) modalSearchInput.value = '';
+    const clearModalBtn = document.getElementById('btn-clear-map-search');
+    if (clearModalBtn) clearModalBtn.classList.add('hidden');
+  }
+
   // Hide Results Panel and return to clean search form
-  hideResultsPanel(silent = false) {
+  hideResultsPanel(silent = false, resetLocations = !silent) {
     this.stopVehicleAnimation('results');
     if (!silent && window.soundFX && window.soundFX.playTap) {
       window.soundFX.playTap();
+    }
+
+    if (resetLocations) {
+      this.resetSearchInputs();
     }
 
     const homeScreen = document.getElementById('screen-home');
