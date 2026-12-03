@@ -2488,8 +2488,9 @@ body.theme-light .pin-icon-box.drop-pin svg,
 body:not(.theme-dark) .input-label,
 body.theme-light .input-label,
 [data-theme="light"] .input-label {
-  color: #64748B !important;
-  font-weight: 600 !important;
+  color: #000000 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
 }
 
 body:not(.theme-dark) .input-value:not(.placeholder),
@@ -2498,9 +2499,12 @@ body.theme-light .input-value:not(.placeholder),
 body:not(.theme-dark) #home-pickup-text:not(.placeholder),
 body:not(.theme-dark) #home-drop-text:not(.placeholder),
 body.theme-light #home-pickup-text:not(.placeholder),
-body.theme-light #home-drop-text:not(.placeholder) {
-  color: #0F172A !important;
+body.theme-light #home-drop-text:not(.placeholder),
+[data-theme="light"] #home-pickup-text:not(.placeholder),
+[data-theme="light"] #home-drop-text:not(.placeholder) {
+  color: #000000 !important;
   font-weight: 700 !important;
+  opacity: 1 !important;
 }
 
 body:not(.theme-dark) .input-value.placeholder,
@@ -2509,9 +2513,12 @@ body.theme-light .input-value.placeholder,
 body:not(.theme-dark) #home-pickup-text.placeholder,
 body:not(.theme-dark) #home-drop-text.placeholder,
 body.theme-light #home-pickup-text.placeholder,
-body.theme-light #home-drop-text.placeholder {
-  color: #64748B !important;
-  font-weight: 500 !important;
+body.theme-light #home-drop-text.placeholder,
+[data-theme="light"] #home-pickup-text.placeholder,
+[data-theme="light"] #home-drop-text.placeholder {
+  color: #000000 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
 }
 
 body:not(.theme-dark) .btn-gps-pill,
@@ -4926,6 +4933,21 @@ body.theme-light #btn-clear-map-search,
 body:not(.theme-dark) #btn-clear-map-search:hover,
 body.theme-light #btn-clear-map-search:hover,
 [data-theme="light"] #btn-clear-map-search:hover {
+  color: #0F172A !important;
+}
+
+body:not(.theme-dark) #drop-location-map-modal .drop-preset-pill:not(.active):not(.btn-modal-preset-gps),
+body:not(.theme-dark) #drop-location-map-modal .drop-preset-pill:not(.active):not(.btn-modal-preset-gps) *,
+body.theme-light #drop-location-map-modal .drop-preset-pill:not(.active):not(.btn-modal-preset-gps),
+body.theme-light #drop-location-map-modal .drop-preset-pill:not(.active):not(.btn-modal-preset-gps) * {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+body:not(.theme-dark) #drop-location-map-modal .drop-preset-pill:not(.active):not(.btn-modal-preset-gps):hover,
+body:not(.theme-dark) #drop-location-map-modal .drop-preset-pill:not(.active):not(.btn-modal-preset-gps):hover * {
+  background-color: #E2E8F0 !important;
   color: #0F172A !important;
 }
 

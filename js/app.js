@@ -51,7 +51,40 @@ const KNOWN_LOCATIONS = [
   { name: 'Sangli Railway Station', address: 'Station Road, Sangli', lat: 16.8524, lng: 74.5815, tags: ['sangli', 'station', 'railway', 'st stand'] },
   { name: 'Walchand College of Engineering', address: 'Vishrambag, Sangli', lat: 16.8457, lng: 74.6015, tags: ['walchand', 'wce', 'sangli', 'college', 'engineering'] },
   { name: 'Satara Central Bus Stand', address: 'Powai Naka, Satara', lat: 17.6805, lng: 74.0183, tags: ['satara', 'bus stand', 'powai naka', 'st stand'] },
-  { name: 'Belagavi (Belgaum) Railway Station', address: 'Station Road, Belagavi', lat: 15.8497, lng: 74.4977, tags: ['belgaum', 'belagavi', 'railway station'] }
+  { name: 'Belagavi (Belgaum) Railway Station', address: 'Station Road, Belagavi', lat: 15.8497, lng: 74.4977, tags: ['belgaum', 'belagavi', 'railway station'] },
+  // Hyderabad
+  { name: 'Charminar', address: 'Old City, Hyderabad', lat: 17.3616, lng: 78.4747, tags: ['charminar', 'monument', 'historic', 'hyderabad'] },
+  { name: 'Hussain Sagar Lake', address: 'Tank Bund Road, Hyderabad', lat: 17.4239, lng: 78.4738, tags: ['hussain sagar', 'lake', 'tank bund', 'buddha', 'hyderabad'] },
+  { name: 'HITEC City (Cyber Towers)', address: 'Madhapur, Hyderabad', lat: 17.4504, lng: 78.3811, tags: ['hitec city', 'madhapur', 'cyber towers', 'it park', 'tech', 'hyderabad'] },
+  { name: 'Secunderabad Railway Station', address: 'Station Road, Secunderabad, Hyderabad', lat: 17.4344, lng: 78.5013, tags: ['secunderabad', 'railway', 'station', 'train', 'hyderabad'] },
+  { name: 'Golconda Fort', address: 'Ibrahim Bagh, Hyderabad', lat: 17.3833, lng: 78.4011, tags: ['golconda', 'fort', 'historic', 'hyderabad'] },
+  { name: 'Gachibowli Stadium', address: 'Gachibowli, Hyderabad', lat: 17.4435, lng: 78.3472, tags: ['gachibowli', 'stadium', 'hyderabad'] },
+  { name: 'Rajiv Gandhi International Airport (HYD)', address: 'Shamshabad, Hyderabad', lat: 17.2403, lng: 78.4294, tags: ['airport', 'shamshabad', 'hyd', 'flight', 'hyderabad'] },
+  { name: 'Banjara Hills (GVK One Mall)', address: 'Road No. 1, Banjara Hills, Hyderabad', lat: 17.4193, lng: 78.4485, tags: ['banjara hills', 'gvk', 'mall', 'shopping', 'hyderabad'] },
+  // Bengaluru
+  { name: 'MG Road & Brigade Road', address: 'Central Bengaluru, Bengaluru', lat: 12.9756, lng: 77.6066, tags: ['mg road', 'brigade road', 'bengaluru', 'bangalore', 'shopping'] },
+  { name: 'Lalbagh Botanical Garden', address: 'Mavalli, Bengaluru', lat: 12.9507, lng: 77.5848, tags: ['lalbagh', 'garden', 'park', 'bengaluru'] },
+  { name: 'Cubbon Park', address: 'Kasturba Road, Bengaluru', lat: 12.9764, lng: 77.5929, tags: ['cubbon park', 'park', 'vidhana soudha', 'bengaluru'] },
+  { name: 'KSR Bengaluru Railway Station (Majestic)', address: 'Majestic, Bengaluru', lat: 12.9781, lng: 77.5697, tags: ['majestic', 'railway', 'station', 'ksr', 'bengaluru'] },
+  { name: 'Indiranagar 100 Feet Road', address: 'Indiranagar, Bengaluru', lat: 12.9784, lng: 77.6408, tags: ['indiranagar', '100 ft road', 'metro', 'bengaluru'] },
+  { name: 'Electronic City Phase 1', address: 'Hosur Road, Bengaluru', lat: 12.8452, lng: 77.6602, tags: ['electronic city', 'it park', 'infosys', 'bengaluru'] },
+  { name: 'Kempegowda International Airport (BLR)', address: 'Devanahalli, Bengaluru', lat: 13.1986, lng: 77.7066, tags: ['airport', 'blr', 'devanahalli', 'bengaluru'] },
+  // Delhi NCR
+  { name: 'India Gate', address: 'Kartavya Path, New Delhi', lat: 28.6129, lng: 77.2295, tags: ['india gate', 'monument', 'delhi'] },
+  { name: 'Connaught Place (CP)', address: 'Rajiv Chowk, New Delhi', lat: 28.6315, lng: 77.2167, tags: ['connaught place', 'cp', 'rajiv chowk', 'metro', 'delhi'] },
+  { name: 'New Delhi Railway Station', address: 'Ajmeri Gate, New Delhi', lat: 28.6429, lng: 77.2191, tags: ['new delhi', 'railway', 'station', 'ndls', 'delhi'] },
+  { name: 'Red Fort (Lal Qila)', address: 'Chandni Chowk, New Delhi', lat: 28.6562, lng: 77.2410, tags: ['red fort', 'lal qila', 'historic', 'delhi'] },
+  { name: 'Qutub Minar', address: 'Mehrauli, New Delhi', lat: 28.5245, lng: 77.1855, tags: ['qutub minar', 'monument', 'historic', 'delhi'] },
+  { name: 'Indira Gandhi International Airport (DEL)', address: 'Terminal 3, New Delhi', lat: 28.5562, lng: 77.1000, tags: ['airport', 'igi', 'del', 'terminal 3', 'delhi'] },
+  // Chennai
+  { name: 'Marina Beach', address: 'Kamarajar Salai, Chennai', lat: 13.0500, lng: 80.2824, tags: ['marina', 'beach', 'chennai'] },
+  { name: 'MGR Chennai Central Railway Station', address: 'Park Town, Chennai', lat: 13.0827, lng: 80.2750, tags: ['chennai central', 'railway', 'station', 'chennai'] },
+  { name: 'T. Nagar (Pondy Bazaar)', address: 'Thyagaraya Nagar, Chennai', lat: 13.0418, lng: 80.2341, tags: ['t nagar', 'pondy bazaar', 'shopping', 'chennai'] },
+  { name: 'Chennai International Airport (MAA)', address: 'Meenambakkam, Chennai', lat: 12.9941, lng: 80.1709, tags: ['airport', 'maa', 'meenambakkam', 'chennai'] },
+  // Ahmedabad
+  { name: 'Sabarmati Riverfront', address: 'Ashram Road, Ahmedabad', lat: 23.0300, lng: 72.5797, tags: ['sabarmati', 'riverfront', 'park', 'ahmedabad'] },
+  { name: 'Kalupur Railway Station', address: 'Kalupur, Ahmedabad', lat: 23.0265, lng: 72.6008, tags: ['kalupur', 'railway', 'station', 'ahmedabad'] },
+  { name: 'Kankaria Lake', address: 'Maninagar, Ahmedabad', lat: 23.0063, lng: 72.6011, tags: ['kankaria', 'lake', 'ahmedabad'] }
 ];
 
 // Recognized metropolitan & urban hubs where ride-hailing services (cabs, autos, bikes) operate
@@ -143,6 +176,10 @@ class RideCompareApp {
     this.isFetchingRoute = false;
     this.googleMapsApiKey = GOOGLE_MAPS_API_KEY;
     this.isCurrentRouteServiceable = true;
+    this.nearbyPlacesCache = {};
+    this.detectedUserAreaName = '';
+    this.currentNearbyPlaces = [];
+    this._hasManualTempSelection = false;
 
     // Master History Trips Dataset (Exact Match to media_1790658953621.png)
     this.historyTrips = [
@@ -4626,6 +4663,7 @@ class RideCompareApp {
   // -------------------------------------------------------------------------
   openLocationMapModal(mode = 'pickup') {
     this.locationPickerMode = mode;
+    this._hasManualTempSelection = false;
     const modal = document.getElementById('drop-location-map-modal');
     if (!modal) return;
 
@@ -4644,13 +4682,20 @@ class RideCompareApp {
     const selectedSub = document.getElementById('drop-modal-selected-sub');
     const confirmBtnText = document.getElementById('location-modal-confirm-btn-text');
 
+    const baseCoords = (this.isLiveGpsActive && this.userCoords)
+      ? this.userCoords
+      : (this.pickupCoords || this.userCoords || { lat: 16.7028, lng: 74.2405 });
+    const nearbyLocal = this.getLocalNearbyFamousPlaces(baseCoords.lat, baseCoords.lng, 8);
+
     if (mode === 'pickup') {
-      this.tempSelectedName = this.pickupLocationName || 'Current Location';
-      this.tempSelectedSub = this.pickupLocationFull || 'Your detected position';
-      this.tempSelectedCoords = this.pickupCoords || this.userCoords || { lat: 16.7050, lng: 74.2433 };
+      this.tempSelectedName = (this.hasPickupSelected && this.pickupLocationName)
+        ? this.pickupLocationName
+        : (this.detectedUserAreaName ? `Current Location (${this.detectedUserAreaName})` : 'Current Location');
+      this.tempSelectedSub = this.pickupLocationFull || this.detectedUserAreaName || 'Detecting your live location...';
+      this.tempSelectedCoords = (this.hasPickupSelected && this.pickupCoords) ? this.pickupCoords : baseCoords;
 
       if (titleEl) titleEl.textContent = 'Select Pickup Location';
-      if (subtitleEl) subtitleEl.textContent = 'Choose on map, search address, or use current GPS';
+      if (subtitleEl) subtitleEl.textContent = 'Detecting your location & nearby famous places';
       if (iconBox) {
         iconBox.className = 'w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-500';
       }
@@ -4667,15 +4712,23 @@ class RideCompareApp {
         previewIcon.className = 'w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-500 flex-shrink-0';
       }
       if (confirmBtnText) confirmBtnText.textContent = 'Select Pickup Location';
-
-      this.renderLocationPresets('pickup');
     } else {
-      this.tempSelectedName = this.selectedDropName || 'Shri Ambabai Mahalaxmi Temple';
-      this.tempSelectedSub = this.selectedDropSub || 'Bhavani Mandap, Kolhapur';
-      this.tempSelectedCoords = this.selectedDropCoords || { lat: 16.6946, lng: 74.2238 };
+      if (this.hasDropSelected && this.selectedDropName) {
+        this.tempSelectedName = this.selectedDropName;
+        this.tempSelectedSub = this.selectedDropSub || this.detectedUserAreaName || 'Selected Destination';
+        this.tempSelectedCoords = this.selectedDropCoords || baseCoords;
+      } else if (nearbyLocal.length > 0) {
+        this.tempSelectedName = nearbyLocal[0].name;
+        this.tempSelectedSub = nearbyLocal[0].address;
+        this.tempSelectedCoords = { lat: nearbyLocal[0].lat, lng: nearbyLocal[0].lng };
+      } else {
+        this.tempSelectedName = this.detectedUserAreaName || 'Tap map or pick a place';
+        this.tempSelectedSub = 'Detecting nearby famous places...';
+        this.tempSelectedCoords = baseCoords;
+      }
 
       if (titleEl) titleEl.textContent = 'Select Drop Location';
-      if (subtitleEl) subtitleEl.textContent = 'Click anywhere on the map or pick a destination';
+      if (subtitleEl) subtitleEl.textContent = 'Click anywhere on the map or pick a nearby famous place';
       if (iconBox) {
         iconBox.className = 'w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400';
       }
@@ -4692,80 +4745,340 @@ class RideCompareApp {
         previewIcon.className = 'w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 flex-shrink-0';
       }
       if (confirmBtnText) confirmBtnText.textContent = 'Select Drop Location';
-
-      this.renderLocationPresets('drop');
     }
 
     if (selectedTitle) selectedTitle.textContent = this.tempSelectedName;
     if (selectedSub) selectedSub.textContent = this.tempSelectedSub;
 
-    // Initialize or refresh map with appropriate pin color
+    // Render instant nearby presets, initialize map, then run live location + famous places detection
+    this.renderLocationPresets(mode, nearbyLocal);
     this.initDropMap();
+    this.detectModalUserLocation(false);
   }
 
   // -------------------------------------------------------------------------
-  // 2. RENDER PRESET DESTINATIONS ACCORDING TO MODE
+  // 2. DETECT USER LOCATION & SUGGEST NEARBY FAMOUS PLACES
   // -------------------------------------------------------------------------
-  renderLocationPresets(mode) {
+  getPlaceEmoji(place) {
+    if (place && place.emoji) return place.emoji;
+    const text = [
+      place?.name || '',
+      place?.category || '',
+      Array.isArray(place?.tags) ? place.tags.join(' ') : ''
+    ].join(' ').toLowerCase();
+
+    if (text.includes('airport') || text.includes('aerodrome')) return '✈️';
+    if (text.includes('railway') || text.includes('train') || text.includes('station') || text.includes('metro') || text.includes('terminus')) return '🚉';
+    if (text.includes('bus') || text.includes('cbs') || text.includes('stand') || text.includes('depot')) return '🚌';
+    if (text.includes('university') || text.includes('college') || text.includes('institute') || text.includes('campus') || text.includes('school')) return '🎓';
+    if (text.includes('temple') || text.includes('mandir') || text.includes('church') || text.includes('mosque') || text.includes('place_of_worship')) return '🏛️';
+    if (text.includes('fort') || text.includes('palace') || text.includes('monument') || text.includes('historic') || text.includes('museum') || text.includes('charminar') || text.includes('gate') || text.includes('minar')) return '🏰';
+    if (text.includes('beach')) return '🏖️';
+    if (text.includes('lake') || text.includes('riverfront') || text.includes('dam') || text.includes('sagar')) return '🌊';
+    if (text.includes('mall') || text.includes('shopping') || text.includes('bazaar')) return '🛍️';
+    if (text.includes('hospital') || text.includes('medical')) return '🏥';
+    if (text.includes('it park') || text.includes('cyber') || text.includes('tech') || text.includes('midc') || text.includes('hitec')) return '🏢';
+    if (text.includes('stadium')) return '🏟️';
+    if (text.includes('park') || text.includes('garden') || text.includes('zoo')) return '🌳';
+    return '📍';
+  }
+
+  getLocalNearbyFamousPlaces(lat, lng, limit = 8) {
+    if (lat == null || lng == null || isNaN(lat) || isNaN(lng)) return [];
+    const withDistances = KNOWN_LOCATIONS.map(item => {
+      const distKm = this.calculateHaversineDistance(Number(lat), Number(lng), item.lat, item.lng);
+      return {
+        name: item.name,
+        address: item.address,
+        lat: item.lat,
+        lng: item.lng,
+        tags: item.tags || [],
+        emoji: this.getPlaceEmoji(item),
+        distanceKm: distKm
+      };
+    });
+
+    const nearby = withDistances
+      .filter(p => p.distanceKm <= 35)
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, limit);
+
+    return nearby;
+  }
+
+  updateModalDetectedLocationLabel(labelText, isDetecting = false) {
+    const el = document.getElementById('location-modal-detected-area');
+    if (!el) return;
+    el.textContent = isDetecting
+      ? 'Detecting your live location...'
+      : (labelText ? `Near ${labelText} • Nearby Famous Places` : 'Nearby Famous Places');
+  }
+
+  async detectModalUserLocation(forceRefresh = false) {
+    const mode = this.locationPickerMode || 'pickup';
+    const fallbackCoords = this.userCoords || this.pickupCoords || { lat: 16.7028, lng: 74.2405 };
+
+    if (!forceRefresh && this.isLiveGpsActive && this.userCoords) {
+      this.fetchNearbyFamousPlaces(this.userCoords.lat, this.userCoords.lng, mode, false);
+      return;
+    }
+
+    this.updateModalDetectedLocationLabel('', true);
+
+    if (!navigator.geolocation) {
+      this.fetchNearbyFamousPlaces(fallbackCoords.lat, fallbackCoords.lng, mode, forceRefresh);
+      return;
+    }
+
+    if (forceRefresh) {
+      this.showToast('📡 Detecting your location & nearby famous places...');
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const accuracy = Math.round(pos.coords.accuracy || 15);
+        this.userCoords = { lat, lng, accuracy };
+        this.currentLiveLocationCoords = { lat, lng };
+        this.isLiveGpsActive = true;
+
+        if (!this.hasPickupSelected || (this.pickupLocationName && this.pickupLocationName.toLowerCase().includes('current location'))) {
+          this.pickupCoords = { lat, lng };
+        }
+
+        const result = await this.fetchNearbyFamousPlaces(lat, lng, this.locationPickerMode || mode, forceRefresh);
+        const areaName = result?.areaName || this.detectedUserAreaName || 'Your Area';
+
+        // Update home pickup label if user explicitly tapped Detect or wasn't customized yet
+        if (forceRefresh || !this.hasPickupSelected) {
+          this.pickupLocationFull = areaName;
+        }
+
+        const modal = document.getElementById('drop-location-map-modal');
+        const isModalOpen = modal && modal.classList.contains('show');
+        if (isModalOpen && (!this._hasManualTempSelection || forceRefresh)) {
+          const currentMode = this.locationPickerMode || mode;
+          if (currentMode === 'pickup') {
+            this.navigateToLocation(`Current Location (${areaName})`, `${areaName} (±${accuracy}m)`, lat, lng, false);
+          } else if (!this.hasDropSelected || forceRefresh) {
+            const topNearby = (result?.places && result.places.length > 0) ? result.places[0] : null;
+            if (topNearby && !forceRefresh) {
+              this.navigateToLocation(topNearby.name, topNearby.address, topNearby.lat, topNearby.lng, false);
+            } else {
+              this.navigateToLocation(areaName, `Your detected location (±${accuracy}m)`, lat, lng, false);
+            }
+          }
+        }
+
+        if (forceRefresh) {
+          this.showToast(`📍 Located near ${areaName}`, 'success');
+        }
+      },
+      () => {
+        // Fallback smoothly to known coordinates and still suggest nearby famous places
+        this.fetchNearbyFamousPlaces(fallbackCoords.lat, fallbackCoords.lng, this.locationPickerMode || mode, forceRefresh);
+        if (forceRefresh) {
+          this.showToast('Using current area to suggest nearby famous places', 'info');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 6500, maximumAge: forceRefresh ? 0 : 60000 }
+    );
+  }
+
+  async fetchNearbyFamousPlaces(lat, lng, mode = 'drop', forceRefresh = false) {
+    const cacheKey = `${Number(lat).toFixed(2)},${Number(lng).toFixed(2)}`;
+    const localNearby = this.getLocalNearbyFamousPlaces(lat, lng, 8);
+
+    if (!forceRefresh && this.nearbyPlacesCache[cacheKey]) {
+      const cached = this.nearbyPlacesCache[cacheKey];
+      this.detectedUserAreaName = cached.areaName || this.detectedUserAreaName;
+      this.currentNearbyPlaces = cached.places;
+      this.updateModalDetectedLocationLabel(cached.areaName, false);
+      this.renderLocationPresets(mode, cached.places);
+      return cached;
+    }
+
+    // Show instant local nearby matches while fetching live OSM landmarks
+    if (localNearby.length > 0) {
+      this.currentNearbyPlaces = localNearby;
+      this.renderLocationPresets(mode, localNearby);
+    }
+
+    let areaName = this.detectedUserAreaName || '';
+    let livePlaces = [];
+
+    const reversePromise = (async () => {
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
+          { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
+        );
+        clearTimeout(tid);
+        if (res.ok) {
+          const data = await res.json();
+          const a = data?.address || {};
+          const part1 = a.suburb || a.neighbourhood || a.road || a.town || a.city_district || '';
+          const part2 = a.city || a.town || a.state_district || a.county || a.state || '';
+          if (part1 && part2 && part1 !== part2) areaName = `${part1}, ${part2}`;
+          else areaName = part1 || part2 || (data?.display_name ? data.display_name.split(',').slice(0, 2).join(', ').trim() : '');
+        }
+      } catch (_) {}
+    })();
+
+    const overpassPromise = (async () => {
+      try {
+        const query = `[out:json][timeout:4];(node["name"]["tourism"~"attraction|museum|viewpoint|theme_park|zoo"](around:8000,${lat},${lng});node["name"]["historic"](around:8000,${lat},${lng});node["name"]["railway"="station"](around:8000,${lat},${lng});node["name"]["amenity"~"university|college|bus_station|marketplace|place_of_worship"](around:6000,${lat},${lng});node["name"]["leisure"="park"](around:5000,${lat},${lng});node["name"]["shop"="mall"](around:8000,${lat},${lng});way["name"]["tourism"~"attraction|museum|viewpoint"](around:8000,${lat},${lng});way["name"]["amenity"~"university|bus_station"](around:6000,${lat},${lng});way["name"]["shop"="mall"](around:8000,${lat},${lng}););out center 25;`;
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 4000);
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query),
+          signal: controller.signal
+        });
+        clearTimeout(tid);
+        if (res.ok) {
+          const json = await res.json();
+          const elems = Array.isArray(json?.elements) ? json.elements : [];
+          livePlaces = elems
+            .map(el => {
+              const tags = el.tags || {};
+              const name = (tags['name:en'] || tags.name || '').trim();
+              const pLat = el.lat ?? el.center?.lat;
+              const pLng = el.lon ?? el.center?.lon;
+              if (!name || pLat == null || pLng == null) return null;
+              const distKm = this.calculateHaversineDistance(lat, lng, pLat, pLng);
+              const cat = tags.tourism || tags.historic || tags.railway || tags.amenity || tags.shop || tags.leisure || 'landmark';
+              const subParts = [tags['addr:street'] || tags['addr:suburb'] || tags['addr:city'] || areaName || 'Nearby Landmark'].filter(Boolean);
+              let score = 0;
+              if (tags.tourism) score += 5;
+              if (tags.historic) score += 5;
+              if (tags.railway === 'station') score += 4;
+              if (tags.shop === 'mall' || tags.amenity === 'university') score += 4;
+              if (tags.amenity === 'bus_station' || tags.amenity === 'college') score += 3;
+              if (tags.leisure === 'park' || tags.amenity === 'place_of_worship') score += 2;
+              return {
+                name,
+                address: subParts.join(', '),
+                lat: Number(pLat),
+                lng: Number(pLng),
+                category: cat,
+                emoji: this.getPlaceEmoji({ name, category: cat }),
+                distanceKm: distKm,
+                _score: score - distKm * 0.25
+              };
+            })
+            .filter(Boolean)
+            .sort((a, b) => b._score - a._score);
+        }
+      } catch (_) {}
+    })();
+
+    await Promise.all([reversePromise, overpassPromise]);
+
+    if (!areaName && localNearby.length > 0) {
+      const addrParts = (localNearby[0].address || '').split(',');
+      areaName = addrParts[addrParts.length - 1].trim();
+    }
+    if (areaName) {
+      this.detectedUserAreaName = areaName;
+    }
+
+    // Merge curated local famous places + live Overpass famous places cleanly
+    const merged = [];
+    const addUnique = (place) => {
+      if (!place || !place.name) return;
+      const norm = place.name.toLowerCase().trim();
+      const duplicate = merged.some(existing =>
+        existing.name.toLowerCase().trim() === norm ||
+        (this.calculateHaversineDistance(existing.lat, existing.lng, place.lat, place.lng) < 0.25 &&
+         (norm.includes(existing.name.toLowerCase()) || existing.name.toLowerCase().includes(norm)))
+      );
+      if (!duplicate) {
+        merged.push(place);
+      }
+    };
+
+    localNearby.forEach(addUnique);
+    livePlaces.forEach(addUnique);
+
+    // Fallback: if nothing matched within 35km (e.g. rural area offline), include nearest known regional hubs
+    if (merged.length === 0) {
+      KNOWN_LOCATIONS
+        .map(item => ({
+          name: item.name,
+          address: item.address,
+          lat: item.lat,
+          lng: item.lng,
+          emoji: this.getPlaceEmoji(item),
+          distanceKm: this.calculateHaversineDistance(lat, lng, item.lat, item.lng)
+        }))
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 6)
+        .forEach(addUnique);
+    }
+
+    const finalPlaces = merged.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 10);
+    const cacheObj = { areaName: areaName || 'Current Area', places: finalPlaces };
+    this.nearbyPlacesCache[cacheKey] = cacheObj;
+    this.currentNearbyPlaces = finalPlaces;
+
+    this.updateModalDetectedLocationLabel(cacheObj.areaName, false);
+    this.renderLocationPresets(this.locationPickerMode || mode, finalPlaces);
+    return cacheObj;
+  }
+
+  escapeHtmlAttr(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  renderLocationPresets(mode, placesOverride = null) {
     const container = document.getElementById('location-modal-presets');
     if (!container) return;
 
+    const coords = this.userCoords || this.pickupCoords || { lat: 16.7028, lng: 74.2405 };
+    const places = (Array.isArray(placesOverride) && placesOverride.length > 0)
+      ? placesOverride
+      : (Array.isArray(this.currentNearbyPlaces) && this.currentNearbyPlaces.length > 0
+          ? this.currentNearbyPlaces
+          : this.getLocalNearbyFamousPlaces(coords.lat, coords.lng, 8));
+
+    let html = '';
+
     if (mode === 'pickup') {
-      container.innerHTML = `
-        <button type="button" id="btn-modal-preset-gps" onclick="app.fetchCurrentLocationInModal()" class="drop-preset-pill btn-modal-preset-gps px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-blue-600 text-white border border-blue-500 hover:bg-blue-700 transition-all flex items-center gap-1.5">
+      html += `
+        <button type="button" id="btn-modal-preset-gps" data-place-name="Current Location" onclick="app.fetchCurrentLocationInModal()" class="drop-preset-pill btn-modal-preset-gps px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-blue-600 text-white border border-blue-500 hover:bg-blue-700 transition-all flex items-center gap-1.5 cursor-pointer">
           <span class="gps-preset-dot w-2 h-2 rounded-full bg-white animate-pulse"></span>
           <span class="gps-preset-text">📍 Current Location (GPS)</span>
         </button>
-        <button type="button" onclick="app.selectLocationPreset('Sanjay Ghodawat University', 'Kolhapur-Sangli Highway, Atigre', 16.7450, 74.3720)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🎓 Sanjay Ghodawat University
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Kolhapur Railway Station', 'Station Road, Shahupuri', 16.7028, 74.2405)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🚉 Railway Station
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Shri Ambabai Mahalaxmi Temple', 'Bhavani Mandap, Kolhapur', 16.6946, 74.2238)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🏛️ Mahalaxmi Temple
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Rankala Lake', 'Promenade, Kolhapur', 16.6894, 74.2144)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🌊 Rankala Lake
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('DY Patil College', 'Kasaba Bawada, Kolhapur', 16.7212, 74.2541)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🏢 DY Patil College
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Home (Ichalkaranji)', 'Main Road, Ichalkaranji', 16.6965, 74.4628)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🏠 Home
-        </button>
-      `;
-    } else {
-      container.innerHTML = `
-        <button type="button" onclick="app.selectLocationPreset('Sanjay Ghodawat University', 'Kolhapur-Sangli Highway, Atigre', 16.7450, 74.3720)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-blue-600/20 text-blue-300 border border-blue-500/40 hover:bg-blue-600 hover:text-white transition-all">
-          🎓 Sanjay Ghodawat University
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Shri Ambabai Mahalaxmi Temple', 'Bhavani Mandap, Kolhapur', 16.6946, 74.2238)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🏛️ Mahalaxmi Temple
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Kolhapur Railway Station', 'Station Road, Shahupuri', 16.7028, 74.2405)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🚉 Railway Station
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Rankala Lake', 'Promenade, Kolhapur', 16.6894, 74.2144)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🌊 Rankala Lake
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('DY Patil College', 'Kasaba Bawada, Kolhapur', 16.7212, 74.2541)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🏢 DY Patil College
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Pune Junction', 'Agarkar Nagar, Pune', 18.5284, 73.8739)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all">
-          🚉 Pune Junction
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Remote Area (Out of Service)', 'Gaganbawda Hills, Kolhapur Rural', 16.5400, 73.8300)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-rose-950/40 text-rose-300 border border-rose-500/30 hover:bg-rose-900/60 hover:text-white transition-all">
-          🏔️ Remote Area (Out of Service)
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Gargoti (Rural Taluka)', 'Bhudargad, Kolhapur Rural', 16.3150, 74.1350)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-rose-950/40 text-rose-300 border border-rose-500/30 hover:bg-rose-900/60 hover:text-white transition-all">
-          🌾 Gargoti (Outside City)
-        </button>
-        <button type="button" onclick="app.selectLocationPreset('Radhanagari (Wildlife)', 'Radhanagari Dam, Kolhapur Rural', 16.4170, 74.0040)" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-rose-950/40 text-rose-300 border border-rose-500/30 hover:bg-rose-900/60 hover:text-white transition-all">
-          🦌 Radhanagari (Outside City)
-        </button>
       `;
     }
+
+    html += places.map((p, idx) => {
+      const emoji = this.getPlaceEmoji(p);
+      const distBadge = (p.distanceKm != null && !isNaN(p.distanceKm) && p.distanceKm < 100)
+        ? ` <span class="opacity-70 text-[10px]">(${p.distanceKm.toFixed(1)} km)</span>`
+        : '';
+      const safeNameJs = String(p.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeAddrJs = String(p.address || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const isSelected = this.tempSelectedName && this.tempSelectedName === p.name;
+      const activeClasses = isSelected
+        ? 'bg-blue-600 text-white border-blue-500 active'
+        : (idx === 0 && mode === 'drop' && !this._hasManualTempSelection
+            ? 'bg-blue-600/20 text-blue-300 border-blue-500/40 hover:bg-blue-600 hover:text-white'
+            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white');
+
+      return `<button type="button" data-place-name="${this.escapeHtmlAttr(p.name)}" onclick="app.selectLocationPreset('${safeNameJs}', '${safeAddrJs}', ${Number(p.lat)}, ${Number(p.lng)})" class="drop-preset-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer flex items-center gap-1 ${activeClasses}">${emoji} <span>${this.escapeHtmlAttr(p.name)}</span>${distBadge}</button>`;
+    }).join('');
+
+    container.innerHTML = html;
   }
 
   // -------------------------------------------------------------------------
@@ -4850,6 +5163,7 @@ class RideCompareApp {
     if (window.soundFX && typeof window.soundFX.playTap === 'function') {
       window.soundFX.playTap();
     }
+    this._hasManualTempSelection = true;
     const lat = latlng.lat;
     const lng = latlng.lng;
 
@@ -4920,10 +5234,12 @@ class RideCompareApp {
   }
 
   selectLocationPreset(name, address, lat, lng) {
+    this._hasManualTempSelection = true;
     this.navigateToLocation(name, address, lat, lng, true);
   }
 
   selectDropMapPreset(name, address, lat, lng) {
+    this._hasManualTempSelection = true;
     this.navigateToLocation(name, address, lat, lng, true);
   }
 
@@ -4974,7 +5290,9 @@ class RideCompareApp {
 
     // Update preset pills active highlight
     document.querySelectorAll('.drop-preset-pill').forEach(pill => {
-      const match = pill.textContent.includes(name.split(' ')[0]) || pill.textContent.includes(name);
+      const pillName = pill.getAttribute('data-place-name') || '';
+      const isGpsPill = pill.id === 'btn-modal-preset-gps' && name.toLowerCase().startsWith('current location');
+      const match = isGpsPill || (pillName && pillName === name);
       if (match) {
         pill.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700', 'bg-blue-600/20', 'text-blue-300', 'border-blue-500/40');
         pill.classList.add('bg-blue-600', 'text-white', 'border-blue-500', 'active');
@@ -5173,33 +5491,7 @@ class RideCompareApp {
     if (window.soundFX && typeof window.soundFX.playTap === 'function') {
       window.soundFX.playTap();
     }
-    if (this.userCoords) {
-      this.navigateToLocation(
-        'Current Location',
-        this.pickupLocationFull || 'Your detected position',
-        this.userCoords.lat,
-        this.userCoords.lng,
-        true
-      );
-      this.showToast('Centered on your current GPS location 📍');
-      return;
-    }
-
-    if (navigator.geolocation) {
-      this.showToast('📡 Locating your GPS position...');
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          this.userCoords = { lat, lng };
-          this.navigateToLocation('Current Location', 'GPS Detected Position', lat, lng, true);
-        },
-        () => {
-          this.showToast('Could not access GPS location', 'warning');
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-    }
+    this.detectModalUserLocation(true);
   }
 
   async fetchCurrentLocationInModal() {
@@ -5222,6 +5514,8 @@ class RideCompareApp {
         const lng = pos.coords.longitude;
         const accuracy = Math.round(pos.coords.accuracy);
         this.userCoords = { lat, lng, accuracy };
+        this.currentLiveLocationCoords = { lat, lng };
+        this.isLiveGpsActive = true;
 
         let name = 'Current Location';
         let detail = 'GPS Coordinates: ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
@@ -5240,11 +5534,14 @@ class RideCompareApp {
               name = a.amenity || a.building || a.shop || a.road || a.suburb || a.neighbourhood || a.village || a.city_district || 'Current Location';
               const secondary = a.city || a.town || a.county || a.state_district || a.state || '';
               detail = (secondary && secondary !== name) ? name + ', ' + secondary : (data.display_name ? data.display_name.split(',').slice(0, 3).join(',') : name);
+              this.detectedUserAreaName = detail;
             }
           }
         } catch (e) {}
 
+        this._hasManualTempSelection = true;
         this.navigateToLocation(name, detail, lat, lng, true);
+        this.fetchNearbyFamousPlaces(lat, lng, this.locationPickerMode || 'pickup', true);
         this.showToast('📍 Located: ' + name + ' (±' + accuracy + 'm)', 'success');
       },
       () => {
