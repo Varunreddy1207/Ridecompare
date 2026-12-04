@@ -2240,22 +2240,54 @@ body:not(.theme-dark) #desktop-search-input::placeholder {
   color: #94A3B8 !important;
 }
 
-#btn-desktop-search-go,
-body:not(.theme-dark) #btn-desktop-search-go {
+#btn-desktop-search-go:not(:disabled),
+body:not(.theme-dark) #btn-desktop-search-go:not(:disabled) {
   background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
   color: #FFFFFF !important;
   border: 1px solid rgba(37, 99, 235, 0.35) !important;
+  opacity: 1 !important;
+  cursor: pointer !important;
 }
 
-#btn-desktop-search-go svg,
-body:not(.theme-dark) #btn-desktop-search-go svg {
+#btn-desktop-search-go:not(:disabled) svg,
+body:not(.theme-dark) #btn-desktop-search-go:not(:disabled) svg {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
 
-#btn-desktop-search-go:hover,
-body:not(.theme-dark) #btn-desktop-search-go:hover {
+#btn-desktop-search-go:not(:disabled):hover,
+body:not(.theme-dark) #btn-desktop-search-go:not(:disabled):hover {
   background: linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%) !important;
+}
+
+#btn-desktop-search-go:disabled {
+  background: #334155 !important;
+  color: #94A3B8 !important;
+  border: 1px solid #475569 !important;
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body:not(.theme-dark) button#btn-desktop-search-go:disabled {
+  background: #CBD5E1 !important;
+  color: #64748B !important;
+  border: 1px solid #CBD5E1 !important;
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#btn-desktop-search-go:disabled svg {
+  color: #94A3B8 !important;
+  stroke: #94A3B8 !important;
+}
+
+body:not(.theme-dark) button#btn-desktop-search-go:disabled svg {
+  color: #64748B !important;
+  stroke: #64748B !important;
 }
 
 body:not(.theme-dark) .desktop-topbar .bg-slate-900 {

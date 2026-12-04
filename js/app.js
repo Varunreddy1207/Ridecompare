@@ -486,15 +486,18 @@ class RideCompareApp {
         this.syncRecentSearchesFromBackend();
       });
 
-      // Desktop search input: Enter key to navigate app pages/settings OR search destinations
+      // Desktop search input: Enable arrow button when text is entered; Enter key to navigate or search
       const deskSearchInput = document.getElementById('desktop-search-input');
       if (deskSearchInput) {
+        deskSearchInput.addEventListener('input', () => this.updateDesktopSearchArrowState());
+        deskSearchInput.addEventListener('change', () => this.updateDesktopSearchArrowState());
         deskSearchInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
             this.executeDesktopTopbarSearch();
           }
         });
+        this.updateDesktopSearchArrowState();
       }
       this.updateAdminDevAccessUI();
     });
@@ -3793,7 +3796,10 @@ class RideCompareApp {
     const destInput = document.getElementById('search-destination-input');
     if (destInput) destInput.value = '';
     const deskSearchInput = document.getElementById('desktop-search-input');
-    if (deskSearchInput) deskSearchInput.value = '';
+    if (deskSearchInput) {
+      deskSearchInput.value = '';
+      this.updateDesktopSearchArrowState();
+    }
     const modalSearchInput = document.getElementById('drop-map-search-input');
     if (modalSearchInput) modalSearchInput.value = '';
     const clearModalBtn = document.getElementById('btn-clear-map-search');
@@ -6104,13 +6110,24 @@ class RideCompareApp {
     return null;
   }
 
+  // Enable/disable desktop topbar arrow button based on whether input has non-empty text
+  updateDesktopSearchArrowState() {
+    const deskSearchInput = document.getElementById('desktop-search-input');
+    const goBtn = document.getElementById('btn-desktop-search-go');
+    if (!goBtn) return;
+    const hasText = !!(deskSearchInput && deskSearchInput.value.trim().length > 0);
+    goBtn.disabled = !hasText;
+    goBtn.setAttribute('aria-disabled', String(!hasText));
+    goBtn.title = hasText ? 'Search or open page (Enter)' : 'Enter text to search or open page';
+  }
+
   // Execute search from desktop topbar search input (via Enter key or clicking arrow button)
   async executeDesktopTopbarSearch() {
     const deskSearchInput = document.getElementById('desktop-search-input');
     const val = deskSearchInput ? deskSearchInput.value.trim() : '';
     if (!val) {
+      this.updateDesktopSearchArrowState();
       if (deskSearchInput) deskSearchInput.focus();
-      this.showToast('Type a destination, profile, settings, or history...', 'info');
       return;
     }
 
@@ -6123,6 +6140,7 @@ class RideCompareApp {
       if (deskSearchInput) {
         deskSearchInput.value = '';
         deskSearchInput.blur();
+        this.updateDesktopSearchArrowState();
       }
       shortcutAction();
       return;
