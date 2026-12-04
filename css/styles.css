@@ -2267,7 +2267,7 @@ body:not(.theme-dark) #btn-desktop-search-go:not(:disabled):hover {
   opacity: 0.45 !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
-  transform: none !important;
+  transform: translateY(-50%) !important;
 }
 
 body:not(.theme-dark) button#btn-desktop-search-go:disabled {
@@ -2277,7 +2277,7 @@ body:not(.theme-dark) button#btn-desktop-search-go:disabled {
   opacity: 0.65 !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
-  transform: none !important;
+  transform: translateY(-50%) !important;
 }
 
 #btn-desktop-search-go:disabled svg {
