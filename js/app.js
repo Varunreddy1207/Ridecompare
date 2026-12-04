@@ -61,6 +61,20 @@ const KNOWN_LOCATIONS = [
   { name: 'Gachibowli Stadium', address: 'Gachibowli, Hyderabad', lat: 17.4435, lng: 78.3472, tags: ['gachibowli', 'stadium', 'hyderabad'] },
   { name: 'Rajiv Gandhi International Airport (HYD)', address: 'Shamshabad, Hyderabad', lat: 17.2403, lng: 78.4294, tags: ['airport', 'shamshabad', 'hyd', 'flight', 'hyderabad'] },
   { name: 'Banjara Hills (GVK One Mall)', address: 'Road No. 1, Banjara Hills, Hyderabad', lat: 17.4193, lng: 78.4485, tags: ['banjara hills', 'gvk', 'mall', 'shopping', 'hyderabad'] },
+  { name: 'Gajularamaram', address: 'Quthbullapur, Medchal-Malkajgiri, Hyderabad', lat: 17.5236, lng: 78.4144, tags: ['gajularamaram', 'quthbullapur', 'jeedimetla', 'hyderabad'] },
+  { name: 'Kukatpally (KPHB)', address: 'KPHB Colony, Kukatpally, Hyderabad', lat: 17.4948, lng: 78.3996, tags: ['kukatpally', 'kphb', 'metro', 'nexus', 'forum', 'hyderabad'] },
+  { name: 'Miyapur Metro Station', address: 'Miyapur, Hyderabad', lat: 17.4968, lng: 78.3728, tags: ['miyapur', 'metro', 'station', 'hyderabad'] },
+  { name: 'Kondapur', address: 'Kondapur, Serilingampally, Hyderabad', lat: 17.4622, lng: 78.3568, tags: ['kondapur', 'amb', 'sarath city', 'hyderabad'] },
+  { name: 'Madhapur', address: 'Madhapur, HITEC City, Hyderabad', lat: 17.4483, lng: 78.3915, tags: ['madhapur', 'inorbit', 'metro', 'hyderabad'] },
+  { name: 'Ameerpet Metro Station', address: 'Ameerpet, Hyderabad', lat: 17.4375, lng: 78.4483, tags: ['ameerpet', 'metro', 'interchange', 'hyderabad'] },
+  { name: 'Jubilee Hills Check Post', address: 'Jubilee Hills, Hyderabad', lat: 17.4286, lng: 78.4126, tags: ['jubilee hills', 'check post', 'metro', 'hyderabad'] },
+  { name: 'Begumpet Airport Area', address: 'Begumpet, Secunderabad, Hyderabad', lat: 17.4447, lng: 78.4664, tags: ['begumpet', 'prakash nagar', 'hyderabad'] },
+  { name: 'Kompally', address: 'Kompally, Medchal Highway, Hyderabad', lat: 17.5366, lng: 78.4845, tags: ['kompally', 'suchitra', 'medchal', 'hyderabad'] },
+  { name: 'Uppal Ring Road', address: 'Uppal, Hyderabad', lat: 17.4018, lng: 78.5602, tags: ['uppal', 'stadium', 'metro', 'hyderabad'] },
+  { name: 'LB Nagar', address: 'L.B. Nagar, Hyderabad', lat: 17.3457, lng: 78.5522, tags: ['lb nagar', 'l b nagar', 'metro', 'hyderabad'] },
+  { name: 'Panjagutta', address: 'Panjagutta, Hyderabad', lat: 17.4262, lng: 78.4513, tags: ['panjagutta', 'punjagutta', 'next galleria', 'hyderabad'] },
+  { name: 'Durgam Cheruvu', address: 'Jubilee Hills - Madhapur, Hyderabad', lat: 17.4301, lng: 78.3897, tags: ['durgam cheruvu', 'cable bridge', 'lake', 'hyderabad'] },
+  { name: 'Inorbit Mall Cyberabad', address: 'Mindspace, Madhapur, Hyderabad', lat: 17.4344, lng: 78.3866, tags: ['inorbit', 'mindspace', 'mall', 'madhapur', 'hyderabad'] },
   // Bengaluru
   { name: 'MG Road & Brigade Road', address: 'Central Bengaluru, Bengaluru', lat: 12.9756, lng: 77.6066, tags: ['mg road', 'brigade road', 'bengaluru', 'bangalore', 'shopping'] },
   { name: 'Lalbagh Botanical Garden', address: 'Mavalli, Bengaluru', lat: 12.9507, lng: 77.5848, tags: ['lalbagh', 'garden', 'park', 'bengaluru'] },
@@ -177,9 +191,14 @@ class RideCompareApp {
     this.googleMapsApiKey = GOOGLE_MAPS_API_KEY;
     this.isCurrentRouteServiceable = true;
     this.nearbyPlacesCache = {};
+    this.locationSearchCache = {};
     this.detectedUserAreaName = '';
     this.currentNearbyPlaces = [];
     this._hasManualTempSelection = false;
+    this._activeSearchSuggestions = [];
+    this._activeSearchIndex = -1;
+    this._mapSearchAbortCtrl = null;
+    this._mapSearchToken = 0;
 
     // Master History Trips Dataset (Exact Match to media_1790658953621.png)
     this.historyTrips = [
@@ -5373,25 +5392,253 @@ class RideCompareApp {
     this.showToast('📍 Navigated map to ' + name);
   }
 
-  // Searches known local directory with fuzzy matching
-  searchKnownLocations(query) {
+  // Build combined local search pool from nearby detected landmarks, saved/recent places, and KNOWN_LOCATIONS
+  getLocalSearchPool() {
+    const pool = [];
+    const seen = new Set();
+    const pushUnique = (item) => {
+      if (!item || !item.name || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lng))) return;
+      const lat = Number(item.lat);
+      const lng = Number(item.lng);
+      const key = item.name.trim().toLowerCase() + '|' + lat.toFixed(3) + ',' + lng.toFixed(3);
+      if (seen.has(key)) return;
+      seen.add(key);
+      pool.push({
+        name: item.name.trim(),
+        address: (item.address || '').trim(),
+        lat,
+        lng,
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        emoji: item.emoji || (typeof this.getPlaceEmoji === 'function' ? this.getPlaceEmoji(item) : '📍'),
+        source: item.source || 'local'
+      });
+    };
+
+    if (Array.isArray(this.currentNearbyPlaces)) {
+      this.currentNearbyPlaces.forEach(p => pushUnique({ ...p, source: 'nearby' }));
+    }
+    if (typeof this.getSavedPlaces === 'function') {
+      (this.getSavedPlaces() || []).forEach(p => {
+        if (Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))) {
+          pushUnique({ ...p, name: p.label || p.name, source: 'saved' });
+        }
+      });
+    }
+    if (typeof this.getRecentSearches === 'function') {
+      (this.getRecentSearches() || []).forEach(r => {
+        const dest = r.drop || r.to || r.name;
+        if (!dest) return;
+        const coords = Number.isFinite(Number(r.dropLat)) && Number.isFinite(Number(r.dropLng))
+          ? { lat: Number(r.dropLat), lng: Number(r.dropLng) }
+          : (typeof this.getCoordinatesFor === 'function' ? this.getCoordinatesFor(dest, null) : null);
+        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
+          pushUnique({
+            name: dest,
+            address: r.dropAddress || r.address || 'Recent destination',
+            lat: coords.lat,
+            lng: coords.lng,
+            emoji: '🕒',
+            source: 'recent'
+          });
+        }
+      });
+    }
+    KNOWN_LOCATIONS.forEach(p => pushUnique(p));
+    return pool;
+  }
+
+  // Searches known local directory with prefix, word-boundary, and proximity ranking
+  searchKnownLocations(query, limit = 6) {
     if (!query) return [];
     const q = query.trim().toLowerCase();
+    if (!q) return [];
     const tokens = q.split(/\s+/).filter(Boolean);
+    const refLat = this.userCoords ? Number(this.userCoords.lat) : (this.pickupCoords ? Number(this.pickupCoords.lat) : null);
+    const refLng = this.userCoords ? Number(this.userCoords.lng) : (this.pickupCoords ? Number(this.pickupCoords.lng) : null);
+    const pool = this.getLocalSearchPool();
 
-    return KNOWN_LOCATIONS.filter(item => {
+    const scored = [];
+    for (const item of pool) {
       const nameL = item.name.toLowerCase();
-      const addrL = item.address.toLowerCase();
+      const addrL = (item.address || '').toLowerCase();
       const tagsL = (item.tags || []).join(' ').toLowerCase();
       const haystack = nameL + ' ' + addrL + ' ' + tagsL;
 
-      return tokens.every(token => haystack.includes(token));
-    }).slice(0, 6);
+      if (!tokens.every(token => haystack.includes(token))) continue;
+
+      let score = 0;
+      if (nameL === q) score += 200;
+      else if (nameL.startsWith(q)) score += 120;
+      else if (tokens.every(t => nameL.includes(t))) score += 65;
+
+      // Word-boundary start bonus in name or address
+      const words = (nameL + ' ' + addrL).split(/[\s,()/-]+/).filter(Boolean);
+      for (const token of tokens) {
+        if (words.some(w => w.startsWith(token))) score += 35;
+        else if (addrL.includes(token)) score += 15;
+        else if (tagsL.includes(token)) score += 10;
+      }
+
+      if (item.source === 'saved') score += 18;
+      else if (item.source === 'recent') score += 14;
+      else if (item.source === 'nearby') score += 12;
+
+      let distanceKm = null;
+      if (Number.isFinite(refLat) && Number.isFinite(refLng)) {
+        distanceKm = this.calculateHaversineDistance(refLat, refLng, item.lat, item.lng);
+        // Stronger boost for nearby matches so local places always surface first
+        if (distanceKm < 15) score += 45 - distanceKm * 1.5;
+        else if (distanceKm < 60) score += 22 - (distanceKm - 15) * 0.3;
+        else score -= Math.min(25, distanceKm * 0.03);
+      }
+
+      scored.push({ ...item, distanceKm, _score: score });
+    }
+
+    scored.sort((a, b) => b._score - a._score);
+    return scored.slice(0, limit);
+  }
+
+  normalizeExternalPlace(name, address, lat, lng, extra = {}) {
+    const refLat = this.userCoords ? Number(this.userCoords.lat) : (this.pickupCoords ? Number(this.pickupCoords.lat) : null);
+    const refLng = this.userCoords ? Number(this.userCoords.lng) : (this.pickupCoords ? Number(this.pickupCoords.lng) : null);
+    const distanceKm = (Number.isFinite(refLat) && Number.isFinite(refLng))
+      ? this.calculateHaversineDistance(refLat, refLng, lat, lng)
+      : null;
+    const obj = {
+      name: (name || '').trim(),
+      address: (address || '').trim(),
+      lat,
+      lng,
+      distanceKm,
+      emoji: extra.emoji || (typeof this.getPlaceEmoji === 'function' ? this.getPlaceEmoji({ name, address, tags: extra.tags || [] }) : '📍'),
+      source: extra.source || 'online'
+    };
+    return obj;
+  }
+
+  mergeSearchSuggestions(primary, secondary, maxCount = 7) {
+    const merged = [];
+    for (const item of [...(primary || []), ...(secondary || [])]) {
+      if (!item || !item.name || !Number.isFinite(item.lat) || !Number.isFinite(item.lng)) continue;
+      const nameL = item.name.toLowerCase();
+      const exists = merged.some(existing =>
+        existing.name.toLowerCase() === nameL ||
+        (Math.abs(existing.lat - item.lat) < 0.0035 && Math.abs(existing.lng - item.lng) < 0.0035)
+      );
+      if (!exists) {
+        merged.push(item);
+        if (merged.length >= maxCount) break;
+      }
+    }
+    return merged;
+  }
+
+  async fetchLivePlaceSuggestions(query, signal, onProgressiveUpdate) {
+    const q = (query || '').trim();
+    if (!q) return [];
+
+    const refLat = this.userCoords ? Number(this.userCoords.lat) : (this.pickupCoords ? Number(this.pickupCoords.lat) : 17.44);
+    const refLng = this.userCoords ? Number(this.userCoords.lng) : (this.pickupCoords ? Number(this.pickupCoords.lng) : 78.44);
+    const cacheKey = q.toLowerCase() + '|' + refLat.toFixed(1) + ',' + refLng.toFixed(1);
+    if (this.locationSearchCache && this.locationSearchCache[cacheKey]) {
+      return this.locationSearchCache[cacheKey];
+    }
+
+    const accumulated = [];
+    const emitUpdate = (items) => {
+      for (const item of items) {
+        const exists = accumulated.some(a =>
+          a.name.toLowerCase() === item.name.toLowerCase() ||
+          (Math.abs(a.lat - item.lat) < 0.0035 && Math.abs(a.lng - item.lng) < 0.0035)
+        );
+        if (!exists) accumulated.push(item);
+      }
+      accumulated.sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
+      if (typeof onProgressiveUpdate === 'function' && accumulated.length > 0) {
+        onProgressiveUpdate(accumulated.slice(0, 6));
+      }
+    };
+
+    const photonPromise = (async () => {
+      try {
+        const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q) +
+          '&lat=' + refLat.toFixed(4) + '&lon=' + refLng.toFixed(4) + '&limit=6&lang=en';
+        const res = await fetch(url, { signal });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const features = Array.isArray(data && data.features) ? data.features : [];
+        const parsed = features.map(f => {
+          const coords = f.geometry && f.geometry.coordinates;
+          const props = f.properties || {};
+          if (!coords || coords.length < 2) return null;
+          const lng = parseFloat(coords[0]);
+          const lat = parseFloat(coords[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+          const name = props.name || props.street || props.district || props.city || q;
+          const subParts = [props.street, props.district || props.locality, props.city || props.county, props.state]
+            .filter(Boolean)
+            .filter((v, idx, arr) => v !== name && arr.indexOf(v) === idx);
+          return this.normalizeExternalPlace(name, subParts.slice(0, 3).join(', ') || props.country || 'India', lat, lng, {
+            tags: [props.osm_value, props.osm_key].filter(Boolean),
+            source: 'photon'
+          });
+        }).filter(Boolean);
+        emitUpdate(parsed);
+        return parsed;
+      } catch (e) {
+        return [];
+      }
+    })();
+
+    const nominatimPromise = (async () => {
+      try {
+        const delta = 0.65;
+        const viewbox = [refLng - delta, refLat + delta, refLng + delta, refLat - delta].map(n => n.toFixed(4)).join(',');
+        const url = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) +
+          '&limit=5&addressdetails=1&countrycodes=in&viewbox=' + encodeURIComponent(viewbox);
+        const res = await fetch(url, {
+          signal,
+          headers: { 'Accept-Language': 'en' }
+        });
+        if (!res.ok) return [];
+        const results = await res.json();
+        const parsed = (Array.isArray(results) ? results : []).map(item => {
+          const parts = (item.display_name || '').split(',');
+          const name = (parts[0] || q).trim();
+          const sub = parts.slice(1, 4).join(',').trim();
+          const lat = parseFloat(item.lat);
+          const lng = parseFloat(item.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+          return this.normalizeExternalPlace(name, sub || item.display_name, lat, lng, {
+            tags: [item.type, item.class].filter(Boolean),
+            source: 'nominatim'
+          });
+        }).filter(Boolean);
+        emitUpdate(parsed);
+        return parsed;
+      } catch (e) {
+        return [];
+      }
+    })();
+
+    await Promise.allSettled([photonPromise, nominatimPromise]);
+    const finalResults = accumulated.slice(0, 6);
+    if (finalResults.length > 0 && !signal?.aborted) {
+      if (!this.locationSearchCache) this.locationSearchCache = {};
+      this.locationSearchCache[cacheKey] = finalResults;
+    }
+    return finalResults;
   }
 
   // Live input handler when user types in search box
   onDropMapSearch(query) {
     clearTimeout(this.dropSearchDebounce);
+    if (this._mapSearchAbortCtrl) {
+      try { this._mapSearchAbortCtrl.abort(); } catch (e) {}
+      this._mapSearchAbortCtrl = null;
+    }
+
     const q = (query || '').trim();
     const clearBtn = document.getElementById('btn-clear-map-search');
     if (clearBtn) {
@@ -5399,67 +5646,131 @@ class RideCompareApp {
       else clearBtn.classList.add('hidden');
     }
 
-    if (!q || q.length < 2) {
+    this._activeSearchIndex = -1;
+    const token = ++this._mapSearchToken;
+
+    if (!q) {
+      this._activeSearchSuggestions = [];
       this.hideSearchSuggestions();
       return;
     }
 
-    // 1. Instant local matching
-    const localMatches = this.searchKnownLocations(q);
-    if (localMatches.length > 0) {
-      this.showSearchSuggestions(localMatches);
+    // 1. Instant local matching (works immediately from 1+ typed character)
+    const localMatches = this.searchKnownLocations(q, 6);
+    if (q.length < 2) {
+      if (localMatches.length > 0) {
+        this.showSearchSuggestions(localMatches, q, false);
+      } else {
+        this.hideSearchSuggestions();
+      }
+      return;
     }
 
-    // 2. Query Nominatim in background with debounce to complement results
+    const refLat = this.userCoords ? Number(this.userCoords.lat) : (this.pickupCoords ? Number(this.pickupCoords.lat) : 17.44);
+    const refLng = this.userCoords ? Number(this.userCoords.lng) : (this.pickupCoords ? Number(this.pickupCoords.lng) : 78.44);
+    const cacheKey = q.toLowerCase() + '|' + refLat.toFixed(1) + ',' + refLng.toFixed(1);
+    const cachedOnline = this.locationSearchCache && this.locationSearchCache[cacheKey];
+
+    if (cachedOnline) {
+      const mergedCached = this.mergeSearchSuggestions(localMatches, cachedOnline, 7);
+      this.showSearchSuggestions(mergedCached, q, false);
+      return;
+    }
+
+    if (localMatches.length > 0) {
+      this.showSearchSuggestions(localMatches, q, false);
+    } else {
+      this.showSearchSuggestions([], q, true);
+    }
+
+    // 2. Fast parallel online autocomplete (Photon + geo-biased Nominatim)
     this.dropSearchDebounce = setTimeout(async () => {
+      if (token !== this._mapSearchToken) return;
+      const controller = new AbortController();
+      this._mapSearchAbortCtrl = controller;
+      const timeoutId = setTimeout(() => controller.abort(), 3200);
+
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3000);
-        const response = await fetch(
-          'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=4&addressdetails=1',
-          {
-            signal: controller.signal,
-            headers: { 'Accept-Language': 'en' }
-          }
-        );
+        const onlineMatches = await this.fetchLivePlaceSuggestions(q, controller.signal, (partialOnline) => {
+          if (token !== this._mapSearchToken) return;
+          const progressive = this.mergeSearchSuggestions(localMatches, partialOnline, 7);
+          this.showSearchSuggestions(progressive, q, false);
+        });
         clearTimeout(timeoutId);
+        if (token !== this._mapSearchToken) return;
 
-        if (response.ok) {
-          const results = await response.json();
-          if (results && results.length > 0) {
-            const onlineMatches = results.map(item => {
-              const parts = (item.display_name || '').split(',');
-              const name = parts[0].trim();
-              const sub = parts.slice(1, 4).join(',').trim();
-              return {
-                name: name,
-                address: sub || item.display_name,
-                lat: parseFloat(item.lat),
-                lng: parseFloat(item.lon)
-              };
-            });
-
-            // Merge local and online matches without exact duplicates
-            const combined = [...localMatches];
-            for (const om of onlineMatches) {
-              const exists = combined.some(c => 
-                c.name.toLowerCase() === om.name.toLowerCase() ||
-                (Math.abs(c.lat - om.lat) < 0.005 && Math.abs(c.lng - om.lng) < 0.005)
-              );
-              if (!exists && combined.length < 7) {
-                combined.push(om);
-              }
-            }
-
-            this.showSearchSuggestions(combined);
-          }
+        const combined = this.mergeSearchSuggestions(localMatches, onlineMatches, 7);
+        if (combined.length > 0) {
+          this.showSearchSuggestions(combined, q, false);
+        } else if (!controller.signal.aborted) {
+          this.showSearchSuggestions([], q, false);
         }
       } catch (e) {
+        clearTimeout(timeoutId);
+        if (token !== this._mapSearchToken) return;
         if (localMatches.length > 0) {
-          this.showSearchSuggestions(localMatches);
+          this.showSearchSuggestions(localMatches, q, false);
+        } else {
+          this.hideSearchSuggestions();
         }
       }
-    }, 380);
+    }, 140);
+  }
+
+  onDropMapSearchKeyDown(event) {
+    if (!event) return;
+    const container = document.getElementById('drop-map-search-suggestions');
+    const isDropdownOpen = container && !container.classList.contains('hidden') && Array.isArray(this._activeSearchSuggestions) && this._activeSearchSuggestions.length > 0;
+
+    if (event.key === 'ArrowDown') {
+      if (!isDropdownOpen) return;
+      event.preventDefault();
+      this._activeSearchIndex = (this._activeSearchIndex + 1) % this._activeSearchSuggestions.length;
+      this.highlightActiveSearchSuggestion();
+    } else if (event.key === 'ArrowUp') {
+      if (!isDropdownOpen) return;
+      event.preventDefault();
+      this._activeSearchIndex = this._activeSearchIndex <= 0
+        ? this._activeSearchSuggestions.length - 1
+        : this._activeSearchIndex - 1;
+      this.highlightActiveSearchSuggestion();
+    } else if (event.key === 'Escape') {
+      this._activeSearchIndex = -1;
+      this.hideSearchSuggestions();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (isDropdownOpen && this._activeSearchIndex >= 0 && this._activeSearchSuggestions[this._activeSearchIndex]) {
+        this.selectSearchSuggestion(this._activeSearchIndex);
+      } else {
+        this.performLocationSearch(event.target ? event.target.value : '');
+      }
+    }
+  }
+
+  highlightActiveSearchSuggestion() {
+    const container = document.getElementById('drop-map-search-suggestions');
+    if (!container) return;
+    const items = container.querySelectorAll('.search-suggestion-item[data-suggestion-idx]');
+    items.forEach((el) => {
+      const idx = parseInt(el.getAttribute('data-suggestion-idx'), 10);
+      if (idx === this._activeSearchIndex) {
+        el.classList.add('active-suggestion');
+        el.scrollIntoView({ block: 'nearest' });
+      } else {
+        el.classList.remove('active-suggestion');
+      }
+    });
+  }
+
+  selectSearchSuggestion(idx) {
+    const item = Array.isArray(this._activeSearchSuggestions) ? this._activeSearchSuggestions[idx] : null;
+    if (!item) return;
+    this._hasManualTempSelection = true;
+    this._activeSearchIndex = -1;
+    const input = document.getElementById('drop-map-search-input');
+    if (input) input.value = item.name;
+    this.hideSearchSuggestions();
+    this.navigateToLocation(item.name, item.address || item.name, item.lat, item.lng, true);
   }
 
   // Performs immediate search (on Enter key or "Go" button click)
@@ -5470,76 +5781,119 @@ class RideCompareApp {
       return;
     }
 
+    this._hasManualTempSelection = true;
+    const existingTop = Array.isArray(this._activeSearchSuggestions) && this._activeSearchSuggestions.length > 0
+      ? this._activeSearchSuggestions[0]
+      : null;
+
     this.hideSearchSuggestions();
+
+    // 1. Use local prefix/proximity match immediately if strong, or cached suggestions
+    const localMatches = this.searchKnownLocations(q, 5);
+    if (localMatches.length > 0 && (localMatches[0]._score >= 90 || existingTop?.name === localMatches[0].name)) {
+      const topMatch = localMatches[0];
+      this.navigateToLocation(topMatch.name, topMatch.address, topMatch.lat, topMatch.lng, true);
+      return;
+    }
+
+    if (existingTop && existingTop.name.toLowerCase().includes(q.toLowerCase().split(/\s+/)[0])) {
+      this.navigateToLocation(existingTop.name, existingTop.address || existingTop.name, existingTop.lat, existingTop.lng, true);
+      return;
+    }
+
     this.showToast('🔍 Searching "' + q + '"...');
 
-    // 1. Check local directory first
-    const localMatches = this.searchKnownLocations(q);
+    // 2. Fetch fast live autocomplete (Photon + geo-biased Nominatim)
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const onlineResults = await this.fetchLivePlaceSuggestions(q, controller.signal);
+      clearTimeout(timeoutId);
+      const combined = this.mergeSearchSuggestions(localMatches, onlineResults, 5);
+      if (combined.length > 0) {
+        const top = combined[0];
+        this.navigateToLocation(top.name, top.address || top.name, top.lat, top.lng, true);
+        return;
+      }
+    } catch (e) {
+      console.warn('Geocoding error', e);
+    }
+
     if (localMatches.length > 0) {
       const topMatch = localMatches[0];
       this.navigateToLocation(topMatch.name, topMatch.address, topMatch.lat, topMatch.lng, true);
       return;
     }
 
-    // 2. Fetch from Nominatim if not found locally
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const res = await fetch(
-        'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=1&addressdetails=1',
-        {
-          signal: controller.signal,
-          headers: { 'Accept-Language': 'en' }
-        }
-      );
-      clearTimeout(timeoutId);
-
-      if (res.ok) {
-        const results = await res.json();
-        if (results && results.length > 0) {
-          const item = results[0];
-          const parts = item.display_name.split(',');
-          const name = parts[0].trim();
-          const sub = parts.slice(1, 4).join(',').trim();
-          const lat = parseFloat(item.lat);
-          const lng = parseFloat(item.lon);
-          this.navigateToLocation(name, sub || item.display_name, lat, lng, true);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn('Geocoding error', e);
-    }
-
     this.showToast('Could not find "' + q + '". Please tap the map or choose a nearby landmark.', 'warning');
   }
 
+  highlightSuggestionMatch(text, query) {
+    const safeText = this.escapeHtmlAttr(text || '');
+    const tokens = (query || '').trim().split(/\s+/).filter(t => t.length >= 2);
+    if (tokens.length === 0) return safeText;
+    try {
+      const escaped = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      const regex = new RegExp('(' + escaped + ')', 'ig');
+      return safeText.replace(regex, '<mark class="search-match-highlight">$1</mark>');
+    } catch (e) {
+      return safeText;
+    }
+  }
+
   // Displays autocomplete suggestions dropdown
-  showSearchSuggestions(suggestions) {
+  showSearchSuggestions(suggestions, query = '', isLoading = false) {
     const container = document.getElementById('drop-map-search-suggestions');
-    if (!container || !suggestions || suggestions.length === 0) {
+    if (!container) return;
+
+    this._activeSearchSuggestions = Array.isArray(suggestions) ? suggestions : [];
+
+    if (isLoading && this._activeSearchSuggestions.length === 0) {
+      container.innerHTML =
+        '<div class="search-suggestion-item search-suggestion-status" aria-live="polite">' +
+          '<div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center flex-shrink-0">' +
+            '<span class="inline-block w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></span>' +
+          '</div>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="search-suggestion-title truncate">Searching places near you...</div>' +
+            '<div class="search-suggestion-sub truncate">Finding matching areas and landmarks</div>' +
+          '</div>' +
+        '</div>';
+      container.classList.remove('hidden');
+      return;
+    }
+
+    if (this._activeSearchSuggestions.length === 0) {
       this.hideSearchSuggestions();
       return;
     }
 
-    container.innerHTML = suggestions.map(item => {
-      const safeName = item.name.replace(/'/g, "\\'");
-      const safeAddr = (item.address || '').replace(/'/g, "\\'");
-      return '<div onclick="app.navigateToLocation(\'' + safeName + '\', \'' + safeAddr + '\', ' + item.lat + ', ' + item.lng + ', true)" class="search-suggestion-item">' +
-        '<div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center flex-shrink-0">' +
-          '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>' +
+    container.innerHTML = this._activeSearchSuggestions.map((item, idx) => {
+      const emoji = this.escapeHtmlAttr(item.emoji || '📍');
+      const titleHtml = this.highlightSuggestionMatch(item.name, query);
+      const addrHtml = this.escapeHtmlAttr(item.address || '');
+      const distBadge = Number.isFinite(item.distanceKm)
+        ? '<span class="search-suggestion-dist">' + item.distanceKm.toFixed(item.distanceKm < 10 ? 1 : 0) + ' km</span>'
+        : '';
+      const activeClass = idx === this._activeSearchIndex ? ' active-suggestion' : '';
+
+      return '<button type="button" data-suggestion-idx="' + idx + '" onclick="app.selectSearchSuggestion(' + idx + ')" class="search-suggestion-item w-full text-left' + activeClass + '">' +
+        '<div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center flex-shrink-0 text-sm">' +
+          emoji +
         '</div>' +
         '<div class="min-w-0 flex-1">' +
-          '<div class="search-suggestion-title truncate">' + item.name + '</div>' +
-          '<div class="search-suggestion-sub truncate">' + item.address + '</div>' +
+          '<div class="search-suggestion-title truncate">' + titleHtml + '</div>' +
+          '<div class="search-suggestion-sub truncate">' + addrHtml + '</div>' +
         '</div>' +
-      '</div>';
+        distBadge +
+      '</button>';
     }).join('');
 
     container.classList.remove('hidden');
   }
 
   hideSearchSuggestions() {
+    this._activeSearchIndex = -1;
     const container = document.getElementById('drop-map-search-suggestions');
     if (container) container.classList.add('hidden');
   }
@@ -6158,21 +6512,13 @@ class RideCompareApp {
       this.selectedDropCoords = this.getCoordinatesFor(val, null);
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2800);
-        const res = await fetch(
-          'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(val) + '&limit=1&addressdetails=1',
-          { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
-        );
+        const timeoutId = setTimeout(() => controller.abort(), 3000);
+        const liveResults = await this.fetchLivePlaceSuggestions(val, controller.signal);
         clearTimeout(timeoutId);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.length > 0) {
-            const item = data[0];
-            const parts = (item.display_name || '').split(',');
-            this.selectedDropName = parts[0].trim() || val;
-            this.selectedDropSub = parts.slice(1, 4).join(',').trim() || item.display_name;
-            this.selectedDropCoords = { lat: parseFloat(item.lat), lng: parseFloat(item.lon) };
-          }
+        if (liveResults && liveResults.length > 0) {
+          this.selectedDropName = liveResults[0].name || val;
+          this.selectedDropSub = liveResults[0].address || liveResults[0].name || val;
+          this.selectedDropCoords = { lat: liveResults[0].lat, lng: liveResults[0].lng };
         }
       } catch (_) {}
     }
