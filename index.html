@@ -51,7 +51,7 @@
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA4LfkJpAF7Ggz83bF--j3vPztxlzrxPxg&libraries=places,geometry" async defer></script>
 
   <!-- Custom Master Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=112">
+  <link rel="stylesheet" href="css/styles.css?v=113">
 
   <style>
     /* Strict Responsive Display Rules: Bottom Nav for Mobile & Tablet (< 1024px) */
@@ -2051,10 +2051,13 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
 
       <!-- DESKTOP TOP BAR (>= 1024px) -->
       <header class="desktop-topbar hidden lg:flex">
-        <!-- Search bar with '/' shortcut -->
-        <div class="relative w-80">
-          <input id="desktop-search-input" type="text" placeholder="Where do you want to go? (Press '/' to search)" class="w-full bg-[#0A1124] border border-slate-700/80 rounded-full py-2 pl-9 pr-4 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <!-- Search bar with '/' shortcut & Quick-Jump Navigation -->
+        <div class="relative w-80 lg:w-[360px]">
+          <input id="desktop-search-input" type="text" placeholder="Where do you want to go? (Press '/' to search)" class="w-full bg-[#0A1124] border border-slate-700/80 rounded-full py-2 pl-9 pr-10 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <button type="button" id="btn-desktop-search-go" onclick="app.executeDesktopTopbarSearch()" aria-label="Search or Open Page" title="Search or open page (Enter)" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-sm transition-all active:scale-90 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          </button>
         </div>
 
         <!-- Live Status Indicators -->
@@ -9231,7 +9234,7 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <script src="js/bcrypt.min.js"></script>
   <script src="js/api.js?v=9"></script>
   <script src="js/audio.js?v=28"></script>
-  <script src="js/app.js?v=148"></script></script>
+  <script src="js/app.js?v=149"></script></script>
 
   <!-- Service Worker for Offline PWA Support -->
   <script>

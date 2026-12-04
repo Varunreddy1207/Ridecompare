@@ -486,60 +486,13 @@ class RideCompareApp {
         this.syncRecentSearchesFromBackend();
       });
 
-      // Desktop search input: Enter key to search
+      // Desktop search input: Enter key to navigate app pages/settings OR search destinations
       const deskSearchInput = document.getElementById('desktop-search-input');
       if (deskSearchInput) {
-        deskSearchInput.addEventListener('keydown', async (e) => {
+        deskSearchInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
-            const val = deskSearchInput.value.trim();
-            if (val) {
-              const matches = this.searchKnownLocations(val);
-              if (matches.length > 0) {
-                this.selectedDropName = matches[0].name;
-                this.selectedDropSub = matches[0].address;
-                this.selectedDropCoords = { lat: matches[0].lat, lng: matches[0].lng };
-              } else {
-                this.selectedDropName = val;
-                this.selectedDropSub = val;
-                this.selectedDropCoords = this.getCoordinatesFor(val, null);
-                // Attempt geocoding via OpenStreetMap Nominatim for accurate outside-city detection
-                try {
-                  const controller = new AbortController();
-                  const timeoutId = setTimeout(() => controller.abort(), 2800);
-                  const res = await fetch(
-                    'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(val) + '&limit=1&addressdetails=1',
-                    { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
-                  );
-                  clearTimeout(timeoutId);
-                  if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.length > 0) {
-                      const item = data[0];
-                      const parts = (item.display_name || '').split(',');
-                      this.selectedDropName = parts[0].trim() || val;
-                      this.selectedDropSub = parts.slice(1, 4).join(',').trim() || item.display_name;
-                      this.selectedDropCoords = { lat: parseFloat(item.lat), lng: parseFloat(item.lon) };
-                    }
-                  }
-                } catch (_) {}
-              }
-              this.hasDropSelected = true;
-              const dropText = document.getElementById('home-drop-text');
-              if (dropText) {
-                dropText.textContent = this.selectedDropName;
-                dropText.classList.remove('placeholder');
-              }
-              if (!this.hasPickupSelected) {
-                this.hasPickupSelected = true;
-                this.pickupLocationName = 'Current Location';
-                const pText = document.getElementById('home-pickup-text');
-                if (pText) {
-                  pText.textContent = 'Current Location';
-                  pText.classList.remove('placeholder');
-                }
-              }
-              this.onSearchRides();
-            }
+            e.preventDefault();
+            this.executeDesktopTopbarSearch();
           }
         });
       }
@@ -6093,6 +6046,135 @@ class RideCompareApp {
       if (scrollWrap) scrollWrap.scrollTop = 0;
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+  }
+
+  // Resolve natural keywords (e.g. "profile", "settings", "history", "wallet") to app navigation actions
+  resolveDesktopAppShortcut(query) {
+    if (!query) return null;
+    const clean = query.toLowerCase().trim().replace(/\s+/g, ' ');
+    if (!clean) return null;
+
+    const shortcuts = [
+      { keywords: ['edit profile', 'update profile', 'change profile', 'edit account'], action: () => { this.switchTab('profile'); setTimeout(() => this.openEditProfileModal(), 80); } },
+      { keywords: ['ride preferences', 'preferences', 'settings', 'setting', 'app settings', 'ride settings', 'preferences settings'], action: () => this.openProfileSubpage('preferences') },
+      { keywords: ['notifications', 'notification', 'alerts', 'alert'], action: () => this.openProfileSubpage('notifications') },
+      { keywords: ['help & support', 'help and support', 'help', 'support', 'faq', 'customer care'], action: () => this.openProfileSubpage('help') },
+      { keywords: ['about ridecompare', 'about', 'app info', 'version'], action: () => this.openProfileSubpage('about') },
+      { keywords: ['profile', 'my profile', 'account', 'my account'], action: () => this.switchTab('profile') },
+      { keywords: ['saved places', 'saved locations', 'saved', 'favorites', 'favourites', 'bookmarks'], action: () => this.switchTab('saved') },
+      { keywords: ['ride history', 'trip history', 'history', 'trips', 'my trips', 'past rides', 'bookings'], action: () => this.switchTab('history') },
+      { keywords: ['wallet & offers', 'wallet and offers', 'wallet', 'offers', 'payments', 'payment', 'coupons', 'promo'], action: () => this.switchTab('wallet') },
+      { keywords: ['ai assistant', 'assistant', 'vozx ai', 'chatbot', 'ai'], action: () => this.switchTab('ai') },
+      { keywords: ['compare rates', 'compare', 'fares', 'rates', 'prices'], action: () => this.switchTab('compare') },
+      { keywords: ['home', 'dashboard', 'main'], action: () => this.switchTab('home') },
+      { keywords: ['dark mode', 'dark theme'], action: () => this.applyTheme('dark', true) },
+      { keywords: ['light mode', 'light theme'], action: () => this.applyTheme('light', true) },
+      { keywords: ['toggle theme', 'theme'], action: () => this.toggleTheme() },
+      { keywords: ['pickup location', 'select pickup', 'pickup'], action: () => this.openLocationPicker('pickup') },
+      { keywords: ['drop location', 'select destination', 'destination', 'drop'], action: () => this.openLocationPicker('drop') },
+      { keywords: ['current location', 'my location', 'gps', 'detect location'], action: () => this.fetchCurrentLocation() },
+      { keywords: ['developer portal', 'developer', 'dev portal'], action: () => this.openDeveloperLoginModal() },
+      { keywords: ['admin portal', 'admin dashboard', 'admin'], action: () => (this.isSuperAdmin() && this.isAdminOrDev()) ? this.navigateTo('screen-admin', false) : this.openAdminLoginModal() },
+      { keywords: ['sign up', 'signup', 'create account', 'register'], action: () => this.openAuthModal('signup') },
+      { keywords: ['login', 'log in', 'sign in', 'signin'], action: () => this.openAuthModal('login') },
+      { keywords: ['logout', 'log out', 'sign out', 'signout'], action: () => this.logout() }
+    ];
+
+    // 1. Exact keyword match
+    for (const s of shortcuts) {
+      if (s.keywords.includes(clean)) return s.action;
+    }
+
+    // 2. Prefix / partial match on >= 3 chars (longer keyword first so "edit profile" matches before "profile")
+    if (clean.length >= 3) {
+      const pairs = [];
+      for (const s of shortcuts) {
+        for (const kw of s.keywords) {
+          pairs.push({ kw, action: s.action });
+        }
+      }
+      pairs.sort((a, b) => b.kw.length - a.kw.length);
+      for (const { kw, action } of pairs) {
+        if (kw.startsWith(clean) || (clean.length >= 4 && clean.includes(kw) && kw.length >= 4)) {
+          return action;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  // Execute search from desktop topbar search input (via Enter key or clicking arrow button)
+  async executeDesktopTopbarSearch() {
+    const deskSearchInput = document.getElementById('desktop-search-input');
+    const val = deskSearchInput ? deskSearchInput.value.trim() : '';
+    if (!val) {
+      if (deskSearchInput) deskSearchInput.focus();
+      this.showToast('Type a destination, profile, settings, or history...', 'info');
+      return;
+    }
+
+    // 1. Check if query matches an app screen, subpage, or setting (e.g. "profile", "settings", "history", "wallet")
+    const shortcutAction = this.resolveDesktopAppShortcut(val);
+    if (shortcutAction) {
+      if (window.soundFX && typeof window.soundFX.playTap === 'function') {
+        try { window.soundFX.playTap(); } catch (_) {}
+      }
+      if (deskSearchInput) {
+        deskSearchInput.value = '';
+        deskSearchInput.blur();
+      }
+      shortcutAction();
+      return;
+    }
+
+    // 2. Otherwise treat query as a ride destination search
+    const matches = this.searchKnownLocations(val);
+    if (matches.length > 0) {
+      this.selectedDropName = matches[0].name;
+      this.selectedDropSub = matches[0].address;
+      this.selectedDropCoords = { lat: matches[0].lat, lng: matches[0].lng };
+    } else {
+      this.selectedDropName = val;
+      this.selectedDropSub = val;
+      this.selectedDropCoords = this.getCoordinatesFor(val, null);
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2800);
+        const res = await fetch(
+          'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(val) + '&limit=1&addressdetails=1',
+          { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
+        );
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.length > 0) {
+            const item = data[0];
+            const parts = (item.display_name || '').split(',');
+            this.selectedDropName = parts[0].trim() || val;
+            this.selectedDropSub = parts.slice(1, 4).join(',').trim() || item.display_name;
+            this.selectedDropCoords = { lat: parseFloat(item.lat), lng: parseFloat(item.lon) };
+          }
+        }
+      } catch (_) {}
+    }
+
+    this.hasDropSelected = true;
+    const dropText = document.getElementById('home-drop-text');
+    if (dropText) {
+      dropText.textContent = this.selectedDropName;
+      dropText.classList.remove('placeholder');
+    }
+    if (!this.hasPickupSelected) {
+      this.hasPickupSelected = true;
+      this.pickupLocationName = 'Current Location';
+      const pText = document.getElementById('home-pickup-text');
+      if (pText) {
+        pText.textContent = 'Current Location';
+        pText.classList.remove('placeholder');
+      }
+    }
+    this.onSearchRides();
   }
 
   loadProfileSubpageState() {

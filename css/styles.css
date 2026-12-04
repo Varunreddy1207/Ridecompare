@@ -2240,6 +2240,24 @@ body:not(.theme-dark) #desktop-search-input::placeholder {
   color: #94A3B8 !important;
 }
 
+#btn-desktop-search-go,
+body:not(.theme-dark) #btn-desktop-search-go {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(37, 99, 235, 0.35) !important;
+}
+
+#btn-desktop-search-go svg,
+body:not(.theme-dark) #btn-desktop-search-go svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+#btn-desktop-search-go:hover,
+body:not(.theme-dark) #btn-desktop-search-go:hover {
+  background: linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%) !important;
+}
+
 body:not(.theme-dark) .desktop-topbar .bg-slate-900 {
   background-color: #F8FAFC !important;
   border-color: #E2E8F0 !important;
