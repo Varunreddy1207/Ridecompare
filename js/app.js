@@ -158,7 +158,7 @@ const OUTSIDE_CITY_KEYWORDS = [
 
 class RideCompareApp {
   constructor() {
-    this.currentScreen = 'screen-splash';
+    this.currentScreen = 'screen-home';
     this.currentTab = 'home';
     this.selectedDestination = '';
     this.toastTimeout = null;
@@ -348,6 +348,8 @@ class RideCompareApp {
       this.handleHashRoute();
       // Auto-detect user's real-time live GPS location on startup
       this.autoDetectLiveLocation(true);
+      // Require login when a guest clicks interactive UI elements on the home page
+      this.setupGuestInteractionGuard();
 
       // Handle browser back/forward buttons
       window.addEventListener('hashchange', () => {
@@ -772,7 +774,14 @@ class RideCompareApp {
     const splash = document.getElementById('welcome-splash-screen');
     if (!splash) return;
 
-    // Check if user has already viewed the welcome animation in this browser session
+    // Show Home Page immediately unless welcome animation (?welcome=1) or slow-network simulation is explicitly requested
+    const search = window.location.search || '';
+    const forceWelcome = search.includes('welcome=1') || search.includes('simulate_slow=1');
+    if (!forceWelcome) {
+      splash.classList.add('hidden');
+      this.isWelcomeSplashActive = false;
+      return;
+    }
     const hasViewed = sessionStorage.getItem('vozx_welcome_viewed') === 'true';
     const path = (window.location.pathname || '').toLowerCase().replace(/\/$/, '');
     const isDeepPath = path.endsWith('/login') || path.endsWith('/signup') || path.endsWith('/system-status') || path.endsWith('/status') || path.endsWith('/profile') || path.endsWith('/rides') || path.endsWith('/history') || path.endsWith('/saved') || path.endsWith('/wallet') || path.endsWith('/ai') || path.endsWith('/booking');
@@ -1024,8 +1033,7 @@ class RideCompareApp {
     splash.classList.add('fade-out');
 
     // Check authentication / started state
-    const hasStarted = localStorage.getItem('ridecompare_has_started') === 'true';
-    const isAuth = !!(window.RideCompareAuth && window.RideCompareAuth.isAuthenticated);
+    const isAuth = this.isUserAuthenticated();
 
     const path = (window.location.pathname || '').toLowerCase().replace(/\/$/, '');
     const hash = (window.location.hash || '').toLowerCase();
@@ -1041,7 +1049,7 @@ class RideCompareApp {
           return;
         }
         this.currentTab = 'home';
-        this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+        this.navigateTo('screen-home', false);
         setTimeout(() => this.openAdminLoginModal(), 200);
       } else {
         this.navigateTo('screen-admin', false);
@@ -1053,7 +1061,7 @@ class RideCompareApp {
     if (hash === '#developer' || path.endsWith('/developer') || hash === '#dev-user' || hash === '#developer-user') {
       if (!this.isAdminOrDev()) {
         this.currentTab = 'home';
-        this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+        this.navigateTo('screen-home', false);
         setTimeout(() => this.openDeveloperLoginModal(), 200);
       } else {
         const isUserDev = this.isUserDeveloper();
@@ -1066,7 +1074,7 @@ class RideCompareApp {
     if (hash === '#system-status' || hash === '#status' || path.endsWith('/system-status') || path.endsWith('/status')) {
       if (!this.isAdminOrDev()) {
         this.currentTab = 'home';
-        this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+        this.navigateTo('screen-home', false);
         this.updateActiveNavs('home');
         try { history.replaceState(null, '', '#home'); } catch (_) {}
         setTimeout(() => this.openAccessRestrictedModal(), 350);
@@ -1076,51 +1084,89 @@ class RideCompareApp {
       }
     } else if (path.endsWith('/login') || hash === '#login') {
       this.currentTab = 'home';
-      this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+      this.navigateTo('screen-home', false);
       setTimeout(() => this.openAuthModal('login'), 200);
     } else if (path.endsWith('/signup') || hash === '#signup') {
       this.currentTab = 'home';
-      this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+      this.navigateTo('screen-home', false);
       setTimeout(() => this.openAuthModal('signup'), 200);
     } else if (path.endsWith('/profile') || hash === '#profile') {
-      this.currentTab = 'profile';
-      this.navigateTo('screen-profile', false);
-      this.updateActiveNavs('profile');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view your profile'), 200);
+      } else {
+        this.currentTab = 'profile';
+        this.navigateTo('screen-profile', false);
+        this.updateActiveNavs('profile');
+      }
     } else if (path.endsWith('/saved') || hash === '#saved') {
-      this.currentTab = 'saved';
-      this.navigateTo('screen-saved', false);
-      this.updateActiveNavs('saved');
-      this.renderSavedPlaces();
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view saved places'), 200);
+      } else {
+        this.currentTab = 'saved';
+        this.navigateTo('screen-saved', false);
+        this.updateActiveNavs('saved');
+        this.renderSavedPlaces();
+      }
     } else if (path.endsWith('/wallet') || hash === '#wallet') {
-      this.currentTab = 'wallet';
-      this.navigateTo('screen-wallet', false);
-      this.updateActiveNavs('wallet');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view wallet & offers'), 200);
+      } else {
+        this.currentTab = 'wallet';
+        this.navigateTo('screen-wallet', false);
+        this.updateActiveNavs('wallet');
+      }
     } else if (path.endsWith('/ai') || hash === '#ai') {
-      this.currentTab = 'ai';
-      this.navigateTo('screen-ai', false);
-      this.updateActiveNavs('ai');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to use AI Assistant'), 200);
+      } else {
+        this.currentTab = 'ai';
+        this.navigateTo('screen-ai', false);
+        this.updateActiveNavs('ai');
+      }
     } else if (path.endsWith('/rides') || path.endsWith('/history') || hash === '#rides' || hash === '#history') {
-      this.currentTab = 'history';
-      this.navigateTo('screen-history', false);
-      this.updateActiveNavs('history');
-      this.selectHistoryTrip(this.selectedHistoryTripId || 1, false);
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view ride history'), 200);
+      } else {
+        this.currentTab = 'history';
+        this.navigateTo('screen-history', false);
+        this.updateActiveNavs('history');
+        this.selectHistoryTrip(this.selectedHistoryTripId || 1, false);
+      }
     } else if (path.endsWith('/booking') || hash === '#booking') {
-      this.navigateTo('screen-booking', false);
-    } else if (hasStarted || isAuth) {
-      // If authenticated or returning user who has started: proceed to Home
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view bookings'), 200);
+      } else {
+        this.navigateTo('screen-booking', false);
+      }
+    } else if (hash === '#splash' || hash === '#get-started' || path.endsWith('/get-started')) {
+      this.currentTab = 'home';
+      this.navigateTo('screen-splash', false);
+    } else {
+      // Default landing for both new users and authenticated returning users: Home Page
       this.currentTab = 'home';
       this.hideResultsPanel(true);
       this.navigateTo('screen-home', false);
       this.updateActiveNavs('home');
       if (!window.location.hash || window.location.hash === '#' || window.location.hash === '#splash') {
         try { history.replaceState(null, '', '#home'); } catch (_) {}
-      }
-    } else {
-      // Unauthenticated / Logged out / First time: reveal Get Started page
-      this.currentTab = 'home';
-      this.navigateTo('screen-splash', false);
-      if (!window.location.hash || window.location.hash === '#') {
-        try { history.replaceState(null, '', '#splash'); } catch (_) {}
       }
     }
     this.enforceResponsiveNav();
@@ -1149,8 +1195,7 @@ class RideCompareApp {
     }
     const hash = (window.location.hash || '').toLowerCase();
     const path = (window.location.pathname || '').toLowerCase().replace(/\/$/, '');
-    const hasStarted = localStorage.getItem('ridecompare_has_started') === 'true';
-    const isAuth = !!(window.RideCompareAuth && window.RideCompareAuth.isAuthenticated);
+    const isAuth = this.isUserAuthenticated();
     const savedActiveScreen = sessionStorage.getItem('ridecompare_active_screen') || localStorage.getItem('ridecompare_active_screen');
     const hasAdminAccess = sessionStorage.getItem('ridecompare_admin_access') === 'true' || localStorage.getItem('ridecompare_admin_access') === 'true';
 
@@ -1253,13 +1298,13 @@ class RideCompareApp {
     // Explicit direct login / signup routes
     if (path.endsWith('/login') || hash === '#login') {
       this.currentTab = 'home';
-      this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+      this.navigateTo('screen-home', false);
       setTimeout(() => this.openAuthModal('login'), 200);
       return;
     }
     if (path.endsWith('/signup') || hash === '#signup') {
       this.currentTab = 'home';
-      this.navigateTo(isAuth || hasStarted ? 'screen-home' : 'screen-splash', false);
+      this.navigateTo('screen-home', false);
       setTimeout(() => this.openAuthModal('signup'), 200);
       return;
     }
@@ -1272,48 +1317,89 @@ class RideCompareApp {
     }
 
     if (hash === '#booking' || path.endsWith('/booking')) {
-      this.navigateTo('screen-booking', false);
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view bookings'), 150);
+      } else {
+        this.navigateTo('screen-booking', false);
+      }
     } else if (hash === '#saved' || path.endsWith('/saved')) {
-      this.currentTab = 'saved';
-      this.navigateTo('screen-saved', false);
-      this.updateActiveNavs('saved');
-      this.renderSavedPlaces();
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view saved places'), 150);
+      } else {
+        this.currentTab = 'saved';
+        this.navigateTo('screen-saved', false);
+        this.updateActiveNavs('saved');
+        this.renderSavedPlaces();
+      }
     } else if (hash === '#wallet' || path.endsWith('/wallet')) {
-      this.currentTab = 'wallet';
-      this.navigateTo('screen-wallet', false);
-      this.updateActiveNavs('wallet');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view wallet & offers'), 150);
+      } else {
+        this.currentTab = 'wallet';
+        this.navigateTo('screen-wallet', false);
+        this.updateActiveNavs('wallet');
+      }
     } else if (hash === '#ai' || path.endsWith('/ai')) {
-      this.currentTab = 'ai';
-      this.navigateTo('screen-ai', false);
-      this.updateActiveNavs('ai');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to use AI Assistant'), 150);
+      } else {
+        this.currentTab = 'ai';
+        this.navigateTo('screen-ai', false);
+        this.updateActiveNavs('ai');
+      }
     } else if (hash === '#history' || hash === '#rides' || path.endsWith('/history') || path.endsWith('/rides')) {
-      this.currentTab = 'history';
-      this.navigateTo('screen-history', false);
-      this.updateActiveNavs('history');
-      this.selectHistoryTrip(this.selectedHistoryTripId || 1, false);
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view ride history'), 150);
+      } else {
+        this.currentTab = 'history';
+        this.navigateTo('screen-history', false);
+        this.updateActiveNavs('history');
+        this.selectHistoryTrip(this.selectedHistoryTripId || 1, false);
+      }
     } else if (hash === '#profile' || path.endsWith('/profile')) {
-      this.currentTab = 'profile';
-      this.navigateTo('screen-profile', false);
-      this.updateActiveNavs('profile');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to view your profile'), 150);
+      } else {
+        this.currentTab = 'profile';
+        this.navigateTo('screen-profile', false);
+        this.updateActiveNavs('profile');
+      }
     } else if (hash === '#compare' || path.endsWith('/compare')) {
-      this.currentTab = 'compare';
-      this.navigateTo('screen-home', false);
-      this.showResultsPanel();
-      this.updateActiveNavs('compare');
-    } else if (hash === '#home' || path.endsWith('/home')) {
-      this.currentTab = 'home';
-      this.hideResultsPanel(true);
-      this.navigateTo('screen-home', false);
-      this.updateActiveNavs('home');
-    } else if (hasStarted || isAuth || window.location.search.includes('dev_preview=1') || window.self !== window.top) {
-      this.currentTab = 'home';
-      this.hideResultsPanel(true);
-      this.navigateTo('screen-home', false);
-      this.updateActiveNavs('home');
+      if (!isAuth) {
+        this.currentTab = 'home';
+        this.navigateTo('screen-home', false);
+        this.updateActiveNavs('home');
+        setTimeout(() => this.requireLoginPrompt('Please log in to compare ride fares'), 150);
+      } else {
+        this.currentTab = 'compare';
+        this.navigateTo('screen-home', false);
+        this.showResultsPanel();
+        this.updateActiveNavs('compare');
+      }
     } else {
-      // Unauthenticated / Logged Out: Route to Get Started page
+      // Default landing for new users and returning users alike: Home Page
       this.currentTab = 'home';
-      this.navigateTo('screen-splash', false);
+      this.hideResultsPanel(true);
+      this.navigateTo('screen-home', false);
+      this.updateActiveNavs('home');
     }
   }
 
@@ -1448,7 +1534,65 @@ class RideCompareApp {
     if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
   }
 
-  openAuthModal(tab = 'login') {
+  isUserAuthenticated() {
+    const authToken = (window.RideCompareAuth && window.RideCompareAuth.token) || localStorage.getItem('ridecompare_auth_token');
+    const authUser = window.RideCompareAuth && window.RideCompareAuth.currentUser;
+    const prof = this.userProfile;
+    const hasRealAuthUser = !!(authUser && authUser.email && authUser.name && authUser.name !== 'Guest User');
+    const hasRealProfile = !!(prof && prof.email && prof.name && prof.name !== 'Guest User');
+    return !!(
+      (authToken && (hasRealAuthUser || hasRealProfile)) ||
+      (typeof this.isSuperAdmin === 'function' && this.isSuperAdmin()) ||
+      (typeof this.isAdminOrDev === 'function' && this.isAdminOrDev())
+    );
+  }
+
+  requireLoginPrompt(promptMessage = 'Please log in or create an account to continue') {
+    if (this.isUserAuthenticated()) return true;
+    this.openAuthModal('login', promptMessage);
+    return false;
+  }
+
+  setupGuestInteractionGuard() {
+    if (this._guestInteractionGuardBound) return;
+    this._guestInteractionGuardBound = true;
+
+    const allowedModalSelector = '#auth-modal, #admin-login-modal, #developer-login-modal, #access-restricted-modal, #welcome-splash-screen';
+    const interactiveSelector = 'button, a, input, select, textarea, label, [onclick], [role="button"], .search-input-card, .sidebar-nav-item, .mob-nav-btn, .recent-search-item, .desktop-brand-header, .brand-emblem-small, .user-avatar-badge, .desktop-topbar > *, .home-mobile-header > *, #home-search-container .search-card-container, #home-search-container button, #home-recent-searches-list, .recent-searches-header, .theme-toggle-btn';
+
+    document.addEventListener('click', (e) => {
+      if (this.isUserAuthenticated() || this.isWelcomeSplashActive) return;
+      if (this.currentScreen === 'screen-admin' || this.currentScreen === 'screen-developer' || this.currentScreen === 'screen-developer-user') return;
+
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest(allowedModalSelector)) return;
+
+      const authModal = document.getElementById('auth-modal');
+      if (authModal && authModal.classList.contains('show')) return;
+
+      if (target.closest(interactiveSelector)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        this.requireLoginPrompt('Please log in or create an account to continue');
+      }
+    }, true);
+
+    document.addEventListener('focusin', (e) => {
+      if (this.isUserAuthenticated() || this.isWelcomeSplashActive) return;
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest(allowedModalSelector)) return;
+
+      if (target.matches('input, textarea, select')) {
+        try { target.blur(); } catch (_) {}
+        this.requireLoginPrompt('Please log in to search or enter details');
+      }
+    }, true);
+  }
+
+  openAuthModal(tab = 'login', promptMessage = null) {
     if (window.soundFX && window.soundFX.playTap) window.soundFX.playTap();
     const modal = document.getElementById('auth-modal');
     if (!modal) return;
@@ -1462,6 +1606,10 @@ class RideCompareApp {
 
     document.body.classList.add('auth-modal-open');
     this.switchAuthTab(tab);
+    if (promptMessage) {
+      const sub = document.getElementById('auth-modal-sub');
+      if (sub) sub.textContent = promptMessage;
+    }
     this.clearAuthErrors();
     this.resetAuthPortalsToggle();
     modal.classList.add('show');
@@ -1488,11 +1636,15 @@ class RideCompareApp {
     this.resetPasswordVisibility();
     this.resetAuthPortalsToggle();
 
-    // If user is not authenticated and hasn't started the app, ensure Get Started screen is cleanly active
-    const isAuth = !!((window.RideCompareAuth && window.RideCompareAuth.isAuthenticated) || (this.userProfile && this.userProfile.name && this.userProfile.name !== 'Guest User'));
-    const hasStarted = localStorage.getItem('ridecompare_has_started') === 'true';
-    if (!isAuth && !hasStarted) {
-      this.navigateTo('screen-splash', false);
+    // Keep user on Home Page cleanly when dismissing login prompt
+    if (!this.isUserAuthenticated()) {
+      this.currentTab = 'home';
+      if (this.currentScreen !== 'screen-home') {
+        this.navigateTo('screen-home', false);
+      }
+      if (window.location.hash === '#login' || window.location.hash === '#signup') {
+        try { history.replaceState(null, '', '#home'); } catch (_) {}
+      }
     }
   }
 
@@ -2960,6 +3112,7 @@ class RideCompareApp {
 
   // Primary "Search Rides" Click Handler — Validates pickup & drop selection before revealing comparison
   onSearchRides() {
+    if (!this.requireLoginPrompt('Please log in to search and compare rides')) return;
     if (this.isCurrentlyOffline) {
       this.handleConnectivityChange(false);
       return;
@@ -4711,6 +4864,7 @@ class RideCompareApp {
 
   // Location Picker Dispatcher (Pickup or Drop)
   openLocationPicker(type) {
+    if (!this.requireLoginPrompt('Please log in to choose pickup or drop location')) return;
     if (window.soundFX && typeof window.soundFX.playTap === 'function') {
       window.soundFX.playTap();
     }
@@ -6286,6 +6440,7 @@ class RideCompareApp {
   // 5. DIRECT GPS LOCATE ACTION (When GPS Button on Home Card is clicked)
   // -------------------------------------------------------------------------
   async fetchCurrentLocation() {
+    if (!this.requireLoginPrompt('Please log in to detect your live location')) return;
     if (window.soundFX && typeof window.soundFX.playTap === 'function') {
       window.soundFX.playTap();
     }
@@ -6300,6 +6455,10 @@ class RideCompareApp {
 
   // Tab Switching
   switchTab(tab) {
+    if (!this.isUserAuthenticated() && !this.isAdminOrDev()) {
+      this.requireLoginPrompt('Please log in or create an account to continue');
+      return;
+    }
     if (window.soundFX) {
       window.soundFX.playTap();
     }
@@ -6358,6 +6517,7 @@ class RideCompareApp {
 
   // Open Profile Screen
   openProfile() {
+    if (!this.requireLoginPrompt('Please log in to view your profile')) return;
     if (window.soundFX) {
       window.soundFX.playTap();
     }
@@ -6477,6 +6637,7 @@ class RideCompareApp {
 
   // Execute search from desktop topbar search input (via Enter key or clicking arrow button)
   async executeDesktopTopbarSearch() {
+    if (!this.requireLoginPrompt('Please log in to search destinations or pages')) return;
     const deskSearchInput = document.getElementById('desktop-search-input');
     const val = deskSearchInput ? deskSearchInput.value.trim() : '';
     if (!val) {
@@ -6740,6 +6901,8 @@ class RideCompareApp {
     localStorage.removeItem('ridecompare_auth_token');
     localStorage.removeItem('ridecompare_has_started');
     localStorage.removeItem('ridecompare_user_profile');
+    localStorage.removeItem('ridecompare_device_account');
+    localStorage.setItem('ridecompare_manual_logout', 'true');
     localStorage.removeItem('ridecompare_admin_access');
     sessionStorage.removeItem('ridecompare_admin_access');
     sessionStorage.removeItem('vozx_welcome_viewed');
@@ -10381,13 +10544,15 @@ console.log(res.data);</code>`;
       localStorage.removeItem('ridecompare_auth_token');
       localStorage.removeItem('ridecompare_has_started');
       localStorage.removeItem('ridecompare_user_profile');
+      localStorage.removeItem('ridecompare_device_account');
+      localStorage.removeItem('ridecompare_manual_logout');
       sessionStorage.removeItem('vozx_welcome_viewed');
 
       this.userProfile = {
-        name: 'Varun Reddy',
-        email: 'varunreddy@gmail.com',
-        phone: '+91 98765 43210',
-        city: 'Ichalkaranji, Kolhapur',
+        name: 'Guest User',
+        email: '',
+        phone: '',
+        city: 'Kolhapur',
         ridePref: 'all',
         avatarAccent: 'blue'
       };
@@ -10395,11 +10560,11 @@ console.log(res.data);</code>`;
       this.showToast('Your account has been permanently deleted from database');
 
       this.currentTab = 'home';
-      this.navigateTo('screen-splash', false);
+      this.navigateTo('screen-home', false);
       try {
-        history.pushState(null, '', '#splash');
+        history.pushState(null, '', '#home');
       } catch (_) {
-        window.location.hash = '#splash';
+        window.location.hash = '#home';
       }
       this.enforceResponsiveNav();
     }
@@ -10561,8 +10726,8 @@ console.log(res.data);</code>`;
           // Logged-in user in this browser removed their own sessions -> immediate auto-logout!
           this.closeUserOptionsModal();
           this.currentTab = 'home';
-          this.navigateTo('screen-splash', false);
-          try { history.pushState(null, '', '#splash'); } catch (_) { window.location.hash = '#splash'; }
+          this.navigateTo('screen-home', false);
+          try { history.pushState(null, '', '#home'); } catch (_) { window.location.hash = '#home'; }
           this.enforceResponsiveNav();
           return;
         }
@@ -10649,8 +10814,8 @@ console.log(res.data);</code>`;
           // Logged-in user in this browser deleted their own account -> auto-logout!
           this.closeUserOptionsModal();
           this.currentTab = 'home';
-          this.navigateTo('screen-splash', false);
-          try { history.pushState(null, '', '#splash'); } catch (_) { window.location.hash = '#splash'; }
+          this.navigateTo('screen-home', false);
+          try { history.pushState(null, '', '#home'); } catch (_) { window.location.hash = '#home'; }
           this.enforceResponsiveNav();
           return;
         }
@@ -10709,7 +10874,10 @@ console.log(res.data);</code>`;
   // USER PROFILE & EDIT PROFILE SYSTEM
   // =========================================================================
   initUserProfile() {
-    const isAuth = !!(localStorage.getItem('ridecompare_auth_token') || localStorage.getItem('ridecompare_has_started'));
+    if (window.RideCompareAuth && typeof window.RideCompareAuth.tryAutoLoginFromDeviceSync === 'function') {
+      window.RideCompareAuth.tryAutoLoginFromDeviceSync();
+    }
+
     const guestProfile = {
       name: 'Guest User',
       email: '',
@@ -10718,12 +10886,19 @@ console.log(res.data);</code>`;
       ridePref: 'all',
       avatarAccent: 'blue'
     };
+
     try {
       const saved = localStorage.getItem('ridecompare_user_profile');
-      if (saved) {
-        this.userProfile = JSON.parse(saved);
-      } else if (isAuth && window.RideCompareAuth && window.RideCompareAuth.currentUser) {
-        this.userProfile = window.RideCompareAuth.currentUser;
+      const parsed = saved ? JSON.parse(saved) : null;
+      const authUser = window.RideCompareAuth && window.RideCompareAuth.currentUser;
+      const hasToken = !!((window.RideCompareAuth && window.RideCompareAuth.token) || localStorage.getItem('ridecompare_auth_token'));
+
+      if (hasToken && authUser && authUser.email && authUser.name !== 'Guest User') {
+        this.userProfile = Object.assign({}, guestProfile, authUser);
+      } else if (hasToken && parsed && parsed.email && parsed.name && parsed.name !== 'Guest User') {
+        this.userProfile = parsed;
+      } else if (this.isSuperAdmin() || this.isAdminOrDev()) {
+        this.userProfile = parsed || guestProfile;
       } else {
         this.userProfile = guestProfile;
       }
@@ -10733,25 +10908,50 @@ console.log(res.data);</code>`;
     this.renderUserProfile();
 
     // Verify authenticated session with backend Supabase via GET /api/auth/me or direct cloud
-    if (window.RideCompareAuth && window.RideCompareAuth.token) {
+    if (window.RideCompareAuth && window.RideCompareAuth.token && !this._sessionCheckStarted) {
+      this._sessionCheckStarted = true;
       window.RideCompareAuth.checkSession().then(user => {
         if (user) {
           this.userProfile = Object.assign({}, this.userProfile, {
             id: user.id,
             name: user.name,
             email: user.email,
-            phone: user.phone || this.userProfile.phone
+            phone: user.phone || (this.userProfile && this.userProfile.phone)
           });
           localStorage.setItem('ridecompare_user_profile', JSON.stringify(this.userProfile));
           this.renderUserProfile();
           this.syncRecentSearchesFromBackend();
         }
       }).catch(() => {});
+    } else if (window.RideCompareAuth && !window.RideCompareAuth.token && !this._deviceAutoLoginTriggered && typeof window.RideCompareAuth.tryAutoLoginFromDevice === 'function') {
+      // Automatically recognize and log in any existing account bound to this device
+      this._deviceAutoLoginTriggered = true;
+      window.RideCompareAuth.tryAutoLoginFromDevice().then(user => {
+        if (user && user.email) {
+          this.userProfile = Object.assign({}, guestProfile, {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            phone: user.phone || '+91 98765 43210'
+          });
+          localStorage.setItem('ridecompare_user_profile', JSON.stringify(this.userProfile));
+          this.renderUserProfile();
+          this.renderRecentSearches();
+          this.renderSavedPlaces();
+          this.syncRecentSearchesFromBackend();
+
+          const authModal = document.getElementById('auth-modal');
+          if (authModal && authModal.classList.contains('show')) {
+            this.closeAuthModal();
+          }
+          this.showToast(`Welcome back, ${user.name}! Auto-logged in 🚀`, 'success');
+        }
+      }).catch(() => {});
     }
   }
 
   renderUserProfile() {
-    const isGuest = !this.userProfile || this.userProfile.name === 'Guest User' || (!localStorage.getItem('ridecompare_auth_token') && !localStorage.getItem('ridecompare_has_started'));
+    const isGuest = !this.isUserAuthenticated();
     const p = this.userProfile || { name: 'Guest User' };
 
     // 1. Update text elements across screens (ALL sidebars, headers, and profile screen)

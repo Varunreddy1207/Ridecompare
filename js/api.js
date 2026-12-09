@@ -81,9 +81,19 @@
     getDeviceId() {
       try {
         let devId = localStorage.getItem('ridecompare_device_id');
+        if (!devId && typeof document !== 'undefined' && document.cookie) {
+          const match = document.cookie.match(/(?:^|;\s*)rc_device_id=([^;]+)/);
+          if (match && match[1]) {
+            devId = decodeURIComponent(match[1]);
+            localStorage.setItem('ridecompare_device_id', devId);
+          }
+        }
         if (!devId) {
           devId = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
           localStorage.setItem('ridecompare_device_id', devId);
+        }
+        if (typeof document !== 'undefined') {
+          document.cookie = `rc_device_id=${encodeURIComponent(devId)}; max-age=31536000; path=/; SameSite=Lax`;
         }
         return devId;
       } catch (e) {
@@ -994,6 +1004,9 @@
         }
       }
 
+      // Synchronous restore if this device already has an active remembered account
+      this.tryAutoLoginFromDeviceSync();
+
       if (typeof window !== 'undefined') {
         window.addEventListener('storage', async (e) => {
           if (e.key === 'ridecompare_revoked_session_event' && e.newValue) {
@@ -1004,13 +1017,135 @@
                 console.log('[RideCompareAuth] Active session was revoked/deleted by admin, logging out immediately...');
                 await this.logout();
                 if (typeof window.app !== 'undefined' && typeof window.app.navigateTo === 'function') {
-                  window.app.navigateTo('screen-splash', false);
+                  window.app.navigateTo('screen-home', false);
                 }
               }
             } catch (_) {}
           }
         });
       }
+    }
+
+    /**
+     * Persist device-bound session state so returning users on this device auto-login
+     */
+    markDeviceSessionActive(user, token) {
+      if (!user || !user.email) return;
+      if (token) {
+        this.api.setToken(token);
+      }
+      this.currentUser = user;
+      const deviceId = this.api.getDeviceId();
+      try {
+        localStorage.removeItem('ridecompare_manual_logout');
+        localStorage.setItem('ridecompare_user_profile', JSON.stringify(user));
+        localStorage.setItem('ridecompare_has_started', 'true');
+        localStorage.setItem('ridecompare_device_account', JSON.stringify({
+          id: user.id || null,
+          name: user.name || '',
+          email: (user.email || '').toLowerCase().trim(),
+          phone: user.phone || '',
+          role: user.role || 'User',
+          deviceId,
+          savedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
+
+    /**
+     * Instant synchronous device auto-login if account already bound on this device
+     */
+    tryAutoLoginFromDeviceSync() {
+      try {
+        if (localStorage.getItem('ridecompare_manual_logout') === 'true') {
+          return null;
+        }
+        const curUser = this.currentUser;
+        if (this.token && curUser && curUser.email && curUser.name !== 'Guest User') {
+          if (!localStorage.getItem('ridecompare_device_account')) {
+            this.markDeviceSessionActive(curUser, this.token);
+          }
+          return curUser;
+        }
+
+        const rawAcc = localStorage.getItem('ridecompare_device_account');
+        if (!rawAcc) return null;
+        const acc = JSON.parse(rawAcc);
+        if (!acc || !acc.email || !acc.name || acc.name === 'Guest User') return null;
+
+        const uid = acc.id || ('devusr_' + Date.now());
+        const restoredToken = String(uid).startsWith('usr_')
+          ? `supabase_jwt_${uid}_${Date.now()}`
+          : `local_jwt_${Date.now()}_${uid}`;
+        this.markDeviceSessionActive(acc, restoredToken);
+        return acc;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    /**
+     * Automatic login lookup for existing device sessions (Local + Supabase DeviceSession)
+     */
+    async tryAutoLoginFromDevice() {
+      try {
+        if (localStorage.getItem('ridecompare_manual_logout') === 'true') {
+          return null;
+        }
+      } catch (_) {}
+
+      const syncUser = this.tryAutoLoginFromDeviceSync();
+      if (syncUser && this.token) {
+        this.notify();
+        return syncUser;
+      }
+
+      if (this._deviceAutoLoginPromise) {
+        return this._deviceAutoLoginPromise;
+      }
+
+      this._deviceAutoLoginPromise = (async () => {
+        try {
+          const deviceId = this.api.getDeviceId();
+          if (!deviceId) return null;
+
+          const sessions = await supabaseRequest(
+            `/DeviceSession?deviceId=eq.${encodeURIComponent(deviceId)}&select=id,userId,deviceId,lastActive&order=lastActive.desc&limit=1`
+          ).catch(() => []);
+
+          if (!Array.isArray(sessions) || sessions.length === 0 || !sessions[0].userId) {
+            return null;
+          }
+
+          const sessionRow = sessions[0];
+          const users = await supabaseRequest(
+            `/User?id=eq.${encodeURIComponent(sessionRow.userId)}&select=id,name,email,phone,createdAt,updatedAt`
+          ).catch(() => []);
+
+          if (!Array.isArray(users) || users.length === 0) {
+            return null;
+          }
+
+          const sbUser = users[0];
+          const token = `supabase_jwt_${sbUser.id}_${Date.now()}`;
+          this.markDeviceSessionActive(sbUser, token);
+
+          supabaseRequest(`/DeviceSession?id=eq.${encodeURIComponent(sessionRow.id)}`, 'PATCH', {
+            lastActive: new Date().toISOString()
+          }).catch(() => {});
+
+          this.recordActivityEvent('AUTO_LOGIN', `Auto-logged in on recognized device: ${sbUser.email}`, sbUser);
+          this.notify();
+          return sbUser;
+        } catch (err) {
+          console.warn('[RideCompareAuth] Device auto-login check failed:', err?.message || err);
+          return null;
+        } finally {
+          this._deviceAutoLoginPromise = null;
+        }
+      })();
+
+      return this._deviceAutoLoginPromise;
     }
 
     subscribe(fn) {
@@ -1327,8 +1462,7 @@
         const token = res.token || res.data?.token || `local_tok_${Date.now()}`;
         if (token) this.api.setToken(token);
         if (user && user.id) {
-          this.currentUser = user;
-          localStorage.setItem('ridecompare_user_profile', JSON.stringify(user));
+          this.markDeviceSessionActive(user, token);
           this.saveLocalUser(user, password);
         }
         this.recordActivityEvent('REGISTER', `New user registered: ${user.email}`, user);
@@ -1368,9 +1502,7 @@
             const cloudRes = await supabaseDirectRegister(trimmedName, normEmail, password, deviceId, 'Web Browser');
             const cloudUser = cloudRes.user;
             const cloudToken = cloudRes.token;
-            this.api.setToken(cloudToken);
-            this.currentUser = cloudUser;
-            localStorage.setItem('ridecompare_user_profile', JSON.stringify(cloudUser));
+            this.markDeviceSessionActive(cloudUser, cloudToken);
             this.saveLocalUser(cloudUser, password);
             this.recordActivityEvent('REGISTER', `New user registered via Cloud: ${cloudUser.email}`, cloudUser);
             if (typeof window !== 'undefined' && window.app && typeof window.app.loadDashboardLiveData === 'function') {
@@ -1403,9 +1535,7 @@
             createdAt: new Date().toISOString()
           };
           const localToken = `local_jwt_${Date.now()}_${Math.random().toString(36).substr(2)}`;
-          this.api.setToken(localToken);
-          this.currentUser = localUser;
-          localStorage.setItem('ridecompare_user_profile', JSON.stringify(localUser));
+          this.markDeviceSessionActive(localUser, localToken);
           this.saveLocalUser(localUser, password);
           this.loading = false;
           this.notify();
@@ -1430,8 +1560,7 @@
         const token = res.token || res.data?.token || `local_tok_${Date.now()}`;
         if (token) this.api.setToken(token);
         if (user && user.id) {
-          this.currentUser = user;
-          localStorage.setItem('ridecompare_user_profile', JSON.stringify(user));
+          this.markDeviceSessionActive(user, token);
           this.saveLocalUser(user, password);
         }
         this.recordActivityEvent('LOGIN', `${user.email} logged in`, user);
@@ -1465,9 +1594,7 @@
             const cloudRes = await supabaseDirectLogin(normEmail, password, deviceId, 'Web Browser');
             const cloudUser = cloudRes.user;
             const cloudToken = cloudRes.token;
-            this.api.setToken(cloudToken);
-            this.currentUser = cloudUser;
-            localStorage.setItem('ridecompare_user_profile', JSON.stringify(cloudUser));
+            this.markDeviceSessionActive(cloudUser, cloudToken);
             this.saveLocalUser(cloudUser, password);
             this.recordActivityEvent('LOGIN', `${cloudUser.email} logged in via Supabase Cloud`, cloudUser);
             if (typeof window !== 'undefined' && window.app && typeof window.app.loadDashboardLiveData === 'function') {
@@ -1536,9 +1663,7 @@
             }
 
             const localToken = `local_jwt_${Date.now()}_${Math.random().toString(36).substr(2)}`;
-            this.api.setToken(localToken);
-            this.currentUser = userObj;
-            localStorage.setItem('ridecompare_user_profile', JSON.stringify(userObj));
+            this.markDeviceSessionActive(userObj, localToken);
             this.recordActivityEvent('LOGIN', `${userObj.email} logged in`, userObj);
             if (typeof window !== 'undefined' && window.app && typeof window.app.loadDashboardLiveData === 'function') {
               try { window.app.loadDashboardLiveData(); } catch (_) {}
@@ -1575,6 +1700,8 @@
         this.loading = false;
         localStorage.removeItem('ridecompare_auth_token');
         localStorage.removeItem('ridecompare_has_started');
+        localStorage.removeItem('ridecompare_device_account');
+        localStorage.setItem('ridecompare_manual_logout', 'true');
         this.notify();
         if (typeof window !== 'undefined' && window.app && typeof window.app.loadDashboardLiveData === 'function') {
           try { window.app.loadDashboardLiveData(); } catch (_) {}
@@ -1680,6 +1807,8 @@
         localStorage.removeItem('ridecompare_auth_token');
         localStorage.removeItem('ridecompare_user_profile');
         localStorage.removeItem('ridecompare_has_started');
+        localStorage.removeItem('ridecompare_device_account');
+        localStorage.removeItem('ridecompare_manual_logout');
         this.notify();
       }
     }

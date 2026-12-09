@@ -1835,7 +1835,7 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <!-- PREMIUM WELCOME / SPLASH ANIMATION OVERLAY                             -->
   <!-- Pure White Minimal Sequence • "One Ride. Every Price."                 -->
   <!-- ====================================================================== -->
-  <div id="welcome-splash-screen" class="welcome-splash-screen" onclick="app.skipWelcomeSplash()" role="dialog" aria-modal="true" aria-label="Welcome to VOZX RideCompare">
+  <div id="welcome-splash-screen" class="welcome-splash-screen hidden" onclick="app.skipWelcomeSplash()" role="dialog" aria-modal="true" aria-label="Welcome to VOZX RideCompare">
     <div class="welcome-splash-content" onclick="event.stopPropagation(); app.skipWelcomeSplash();">
       
       <!-- 1. Logo Emblem Container (Reveals 0.2s - 0.9s) -->
@@ -1929,7 +1929,7 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <!-- ====================================================================== -->
   <!-- SCREEN 1: GET STARTED (Exact Match to media_1790643107597.png)         -->
   <!-- ====================================================================== -->
-  <section id="screen-splash" class="screen-page active">
+  <section id="screen-splash" class="screen-page">
     <div class="stage-wrapper">
       <div class="get-started-card">
 
@@ -1977,7 +1977,7 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <!-- SCREEN 2: HOME SCREEN (Exact Match to media_1790644185007.png)         -->
   <!-- Adapts dynamically to Mobile, Tablet, and Desktop SaaS Dashboard        -->
   <!-- ====================================================================== -->
-  <section id="screen-home" class="screen-page">
+  <section id="screen-home" class="screen-page active">
 
     <!-- DESKTOP PERMANENT LEFT SIDEBAR (>= 1024px) -->
     <aside id="desktop-sidebar" class="desktop-sidebar hidden lg:flex">
@@ -2035,8 +2035,8 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
               <svg class="w-5 h-5 text-[#1E3A8A]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
             </div>
             <div>
-              <p id="desk-home-profile-name" class="sidebar-user-name text-xs font-bold text-white group-hover:text-blue-300 transition-colors">Varun Reddy</p>
-              <p class="sidebar-user-status text-[10px] text-green-400 font-medium">● Connected</p>
+              <p id="desk-home-profile-name" class="sidebar-user-name text-xs font-bold text-white group-hover:text-blue-300 transition-colors">Guest User</p>
+              <p class="sidebar-user-status text-[10px] text-slate-400 font-medium">○ Not Logged In</p>
             </div>
           </div>
           <button onclick="event.stopPropagation(); app.logout()" title="Log Out" class="text-slate-400 hover:text-red-400 p-1">
@@ -9222,9 +9222,9 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
 
   <!-- Scripts -->
   <script src="js/bcrypt.min.js"></script>
-  <script src="js/api.js?v=9"></script>
+  <script src="js/api.js?v=10"></script>
   <script src="js/audio.js?v=28"></script>
-  <script src="js/app.js?v=151"></script>
+  <script src="js/app.js?v=152"></script>
 
   <!-- Service Worker for Offline PWA Support -->
   <script>
