@@ -508,10 +508,10 @@ class RideCompareApp {
     });
   }
 
-  getTimeBasedGreeting() {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
+  getTimeBasedGreeting(dateObj = new Date()) {
+    const hour = dateObj.getHours();
+    if (hour >= 5 && hour < 12) return 'Good Morning';
+    if (hour >= 12 && hour < 17) return 'Good Afternoon';
     return 'Good Evening';
   }
 
@@ -560,8 +560,12 @@ class RideCompareApp {
       ? this.userProfile.name.trim()
       : '';
     const safeName = rawName ? this.escapeHtmlAttr(rawName) : '';
-    const timeGreeting = this.getTimeBasedGreeting();
-    const timeIcon = timeGreeting === 'Good Morning' ? '☀️' : (timeGreeting === 'Good Afternoon' ? '🌤️' : '🌙');
+    const now = new Date();
+    const hour = now.getHours();
+    const timeGreeting = this.getTimeBasedGreeting(now);
+    const timeIcon = timeGreeting === 'Good Morning'
+      ? '☀️'
+      : (timeGreeting === 'Good Afternoon' ? '🌤️' : ((hour >= 17 && hour < 20) ? '🌇' : '🌙'));
 
     const destHtml = `What's your destination today?`;
     const welcomeHtml = `<span class="topbar-greeting-brand">Ridecompare</span> welcome's you`;
