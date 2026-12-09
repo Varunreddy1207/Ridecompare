@@ -521,12 +521,14 @@ class RideCompareApp {
     this._greetingTimers = [];
   }
 
-  setTopbarGreetingDisplay(htmlContent, icon = '☀️', animateTransition = true) {
+  setTopbarGreetingDisplay(htmlContent, icon = '☀️', animateTransition = true, seqId = null) {
+    if (seqId !== null && seqId !== this._activeGreetingSequenceId) return;
     const textEl = document.getElementById('desktop-topbar-greeting-text');
     const iconEl = document.getElementById('desktop-topbar-greeting-icon');
     if (!textEl) return;
 
     const applyNext = () => {
+      if (seqId !== null && seqId !== this._activeGreetingSequenceId) return;
       textEl.innerHTML = htmlContent;
       if (iconEl) iconEl.textContent = icon;
       textEl.classList.remove('topbar-greeting-exit', 'topbar-greeting-enter');
@@ -549,6 +551,7 @@ class RideCompareApp {
   startTopbarGreetingSequence({ showWelcomeFirst = false } = {}) {
     this.clearTopbarGreetingTimers();
     this._greetingTimers = [];
+    const seqId = (this._activeGreetingSequenceId = (this._activeGreetingSequenceId || 0) + 1);
     this._greetingHasWelcomeSequence = !!showWelcomeFirst;
 
     const isAuth = this.isUserAuthenticated();
@@ -559,34 +562,45 @@ class RideCompareApp {
     const timeGreeting = this.getTimeBasedGreeting();
     const timeIcon = timeGreeting === 'Good Morning' ? '☀️' : (timeGreeting === 'Good Afternoon' ? '🌤️' : '🌙');
 
-    const greetingHtml = safeName
-      ? `${timeGreeting}, <span class="topbar-greeting-name">${safeName}</span>`
-      : `${timeGreeting}`;
     const destHtml = `What's your destination today?`;
     const welcomeHtml = `<span class="topbar-greeting-brand">Ridecompare</span> welcome's you`;
 
+    // Guests before logging in see the destination prompt directly (so "Good Morning" only greets once upon login)
+    if (!showWelcomeFirst && (!isAuth || !safeName)) {
+      this._hasGreetedUserThisLoad = false;
+      this.setTopbarGreetingDisplay(destHtml, '📍', false, seqId);
+      return;
+    }
+
+    const greetingHtml = safeName
+      ? `${timeGreeting}, <span class="topbar-greeting-name">${safeName}</span>`
+      : `${timeGreeting}`;
+
+    this._hasGreetedUserThisLoad = true;
+
     if (showWelcomeFirst) {
       // Stage 1 (New user or Existing user logging in): "Ridecompare welcome's you"
-      this.setTopbarGreetingDisplay(welcomeHtml, '✨', false);
+      this.setTopbarGreetingDisplay(welcomeHtml, '✨', false, seqId);
 
       // Stage 2: "Good Morning, <User Name>"
       const t1 = setTimeout(() => {
-        this.setTopbarGreetingDisplay(greetingHtml, timeIcon, true);
+        this.setTopbarGreetingDisplay(greetingHtml, timeIcon, true, seqId);
       }, 2400);
 
-      // Stage 3: Animate out greeting -> "Where do you want to go?"
+      // Stage 3: Animate out greeting -> "What's your destination today?"
       const t2 = setTimeout(() => {
+        if (seqId !== this._activeGreetingSequenceId) return;
         this._greetingHasWelcomeSequence = false;
-        this.setTopbarGreetingDisplay(destHtml, '📍', true);
+        this.setTopbarGreetingDisplay(destHtml, '📍', true, seqId);
       }, 5400);
 
       this._greetingTimers.push(t1, t2);
     } else {
-      // Initial page load / recognized returning device: "Good Morning, <User Name>" -> "Where do you want to go?"
-      this.setTopbarGreetingDisplay(greetingHtml, timeIcon, false);
+      // Returning auto-logged-in user on initial load: "Good Morning, <User Name>" -> "What's your destination today?"
+      this.setTopbarGreetingDisplay(greetingHtml, timeIcon, false, seqId);
 
       const t1 = setTimeout(() => {
-        this.setTopbarGreetingDisplay(destHtml, '📍', true);
+        this.setTopbarGreetingDisplay(destHtml, '📍', true, seqId);
       }, 2800);
 
       this._greetingTimers.push(t1);
@@ -11016,7 +11030,7 @@ console.log(res.data);</code>`;
           this.renderRecentSearches();
           this.renderSavedPlaces();
           this.syncRecentSearchesFromBackend();
-          if (!this._greetingHasWelcomeSequence) {
+          if (!this._greetingHasWelcomeSequence && !this._hasGreetedUserThisLoad) {
             this.startTopbarGreetingSequence({ showWelcomeFirst: false });
           }
 
