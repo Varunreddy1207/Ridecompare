@@ -454,15 +454,9 @@ class RideCompareApp {
         });
       }
 
-      // Desktop keyboard shortcut: Press '/' to focus search
+      // Desktop keyboard shortcuts: Escape closes active modals/panels
       document.addEventListener('keydown', (e) => {
-        if (e.key === '/' && this.currentScreen === 'screen-home') {
-          const input = document.getElementById('desktop-search-input');
-          if (input && document.activeElement !== input) {
-            e.preventDefault();
-            input.focus();
-          }
-        } else if (e.key === 'Enter' && this.currentScreen === 'screen-splash') {
+        if (e.key === 'Enter' && this.currentScreen === 'screen-splash') {
           this.onGetStarted();
         } else if (e.key === 'Escape') {
           this.hideResultsPanel();
@@ -507,21 +501,96 @@ class RideCompareApp {
         this.syncRecentSearchesFromBackend();
       });
 
-      // Desktop search input: Enable arrow button when text is entered; Enter key to navigate or search
-      const deskSearchInput = document.getElementById('desktop-search-input');
-      if (deskSearchInput) {
-        deskSearchInput.addEventListener('input', () => this.updateDesktopSearchArrowState());
-        deskSearchInput.addEventListener('change', () => this.updateDesktopSearchArrowState());
-        deskSearchInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            this.executeDesktopTopbarSearch();
-          }
-        });
-        this.updateDesktopSearchArrowState();
-      }
+      // Start initial topbar greeting sequence ("Good Morning, Name" -> "Where do you want to go?")
+      this.startTopbarGreetingSequence({ showWelcomeFirst: false });
       this.updateAdminDevAccessUI();
     });
+  }
+
+  getTimeBasedGreeting() {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  clearTopbarGreetingTimers() {
+    if (Array.isArray(this._greetingTimers)) {
+      this._greetingTimers.forEach(t => clearTimeout(t));
+    }
+    this._greetingTimers = [];
+  }
+
+  setTopbarGreetingDisplay(htmlContent, icon = '☀️', animateTransition = true) {
+    const textEl = document.getElementById('desktop-topbar-greeting-text');
+    const iconEl = document.getElementById('desktop-topbar-greeting-icon');
+    if (!textEl) return;
+
+    const applyNext = () => {
+      textEl.innerHTML = htmlContent;
+      if (iconEl) iconEl.textContent = icon;
+      textEl.classList.remove('topbar-greeting-exit', 'topbar-greeting-enter');
+      void textEl.offsetWidth;
+      textEl.classList.add('topbar-greeting-enter');
+    };
+
+    if (!animateTransition) {
+      applyNext();
+      return;
+    }
+
+    textEl.classList.remove('topbar-greeting-enter');
+    textEl.classList.add('topbar-greeting-exit');
+    const swapTimer = setTimeout(applyNext, 280);
+    if (!Array.isArray(this._greetingTimers)) this._greetingTimers = [];
+    this._greetingTimers.push(swapTimer);
+  }
+
+  startTopbarGreetingSequence({ showWelcomeFirst = false } = {}) {
+    this.clearTopbarGreetingTimers();
+    this._greetingTimers = [];
+    this._greetingHasWelcomeSequence = !!showWelcomeFirst;
+
+    const isAuth = this.isUserAuthenticated();
+    const rawName = (isAuth && this.userProfile && this.userProfile.name && this.userProfile.name !== 'Guest User')
+      ? this.userProfile.name.trim()
+      : '';
+    const safeName = rawName ? this.escapeHtmlAttr(rawName) : '';
+    const timeGreeting = this.getTimeBasedGreeting();
+    const timeIcon = timeGreeting === 'Good Morning' ? '☀️' : (timeGreeting === 'Good Afternoon' ? '🌤️' : '🌙');
+
+    const greetingHtml = safeName
+      ? `${timeGreeting}, <span class="topbar-greeting-name">${safeName}</span>`
+      : `${timeGreeting}`;
+    const destHtml = `Where do you want to go?`;
+    const welcomeHtml = `<span class="topbar-greeting-brand">Ridecompare</span> welcome's you`;
+
+    if (showWelcomeFirst) {
+      // Stage 1 (New user or Existing user logging in): "Ridecompare welcome's you"
+      this.setTopbarGreetingDisplay(welcomeHtml, '✨', false);
+
+      // Stage 2: "Good Morning, <User Name>"
+      const t1 = setTimeout(() => {
+        this.setTopbarGreetingDisplay(greetingHtml, timeIcon, true);
+      }, 2400);
+
+      // Stage 3: Animate out greeting -> "Where do you want to go?"
+      const t2 = setTimeout(() => {
+        this._greetingHasWelcomeSequence = false;
+        this.setTopbarGreetingDisplay(destHtml, '📍', true);
+      }, 5400);
+
+      this._greetingTimers.push(t1, t2);
+    } else {
+      // Initial page load / recognized returning device: "Good Morning, <User Name>" -> "Where do you want to go?"
+      this.setTopbarGreetingDisplay(greetingHtml, timeIcon, false);
+
+      const t1 = setTimeout(() => {
+        this.setTopbarGreetingDisplay(destHtml, '📍', true);
+      }, 2800);
+
+      this._greetingTimers.push(t1);
+    }
   }
 
   // =========================================================================
@@ -2134,6 +2203,7 @@ class RideCompareApp {
     window.location.hash = '#home';
     this.enforceResponsiveNav();
     this.renderUserProfile();
+    this.startTopbarGreetingSequence({ showWelcomeFirst: true });
     this.renderRecentSearches();
     this.renderSavedPlaces();
     this.syncRecentSearchesFromBackend();
@@ -6925,8 +6995,7 @@ class RideCompareApp {
       avatarAccent: 'blue'
     };
     this.renderUserProfile();
-
-    // 4. Clear input fields in login & signup forms
+    this.startTopbarGreetingSequence({ showWelcomeFirst: false });
     const loginEmail = document.getElementById('auth-login-email');
     if (loginEmail) loginEmail.value = '';
     const loginPass = document.getElementById('auth-login-password');
@@ -10947,6 +11016,9 @@ console.log(res.data);</code>`;
           this.renderRecentSearches();
           this.renderSavedPlaces();
           this.syncRecentSearchesFromBackend();
+          if (!this._greetingHasWelcomeSequence) {
+            this.startTopbarGreetingSequence({ showWelcomeFirst: false });
+          }
 
           const authModal = document.getElementById('auth-modal');
           if (authModal && authModal.classList.contains('show')) {

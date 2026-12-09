@@ -51,7 +51,7 @@
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA4LfkJpAF7Ggz83bF--j3vPztxlzrxPxg&libraries=places,geometry" async defer></script>
 
   <!-- Custom Master Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=116">
+  <link rel="stylesheet" href="css/styles.css?v=117">
 
   <style>
     /* Strict Responsive Display Rules: Bottom Nav for Mobile & Tablet (< 1024px) */
@@ -2051,13 +2051,10 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
 
       <!-- DESKTOP TOP BAR (>= 1024px) -->
       <header class="desktop-topbar hidden lg:flex">
-        <!-- Search bar with '/' shortcut & Quick-Jump Navigation -->
-        <div class="relative w-80 lg:w-[360px]">
-          <input id="desktop-search-input" type="text" placeholder="Where do you want to go? (Press '/' to search)" class="w-full bg-[#0A1124] border border-slate-700/80 rounded-full py-2 pl-9 pr-10 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <button type="button" id="btn-desktop-search-go" onclick="app.executeDesktopTopbarSearch()" disabled aria-disabled="true" aria-label="Search or Open Page" title="Enter text to search or open page" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center shadow-sm transition-all active:scale-90">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-          </button>
+        <!-- Animated Greeting & Destination Prompt Banner -->
+        <div id="desktop-topbar-greeting" class="topbar-greeting-wrap flex items-center gap-2.5 min-w-0 max-w-[420px]">
+          <span id="desktop-topbar-greeting-icon" class="topbar-greeting-icon w-8 h-8 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center flex-shrink-0 text-sm">☀️</span>
+          <span id="desktop-topbar-greeting-text" class="topbar-greeting-text topbar-greeting-enter truncate">Good Morning</span>
         </div>
 
         <!-- Live Status Indicators -->
@@ -7518,6 +7515,16 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
                   <div class="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors">
                     <div class="flex items-center gap-3 min-w-0">
                       <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                      <span class="text-[11px] text-slate-400 whitespace-nowrap">14 Oct 2025, 09:52 AM</span>
+                    </div>
+                  </div>
+
+                  <!-- Row 3 -->
+                  <div class="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
                       </div>
                       <div class="min-w-0">
@@ -9224,7 +9231,7 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <script src="js/bcrypt.min.js"></script>
   <script src="js/api.js?v=10"></script>
   <script src="js/audio.js?v=28"></script>
-  <script src="js/app.js?v=153"></script>
+  <script src="js/app.js?v=154"></script>
 
   <!-- Service Worker for Offline PWA Support -->
   <script>

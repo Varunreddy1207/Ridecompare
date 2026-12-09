@@ -2230,64 +2230,86 @@ body:not(.theme-dark) .brand-emblem-small span {
   color: #0F172A !important;
 }
 
-body:not(.theme-dark) #desktop-search-input {
-  background-color: #F1F5F9 !important;
-  border-color: #CBD5E1 !important;
+/* Desktop Topbar Animated Greeting Banner */
+.topbar-greeting-wrap {
+  user-select: none;
+}
+
+.topbar-greeting-icon {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #60A5FA;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.topbar-greeting-text {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #F8FAFC;
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.topbar-greeting-name {
+  color: #60A5FA;
+}
+
+.topbar-greeting-brand {
+  color: #38BDF8;
+}
+
+@keyframes topbarGreetingIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes topbarGreetingOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+.topbar-greeting-enter {
+  animation: topbarGreetingIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.topbar-greeting-exit {
+  animation: topbarGreetingOut 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+body:not(.theme-dark) .topbar-greeting-text,
+body.theme-light .topbar-greeting-text,
+[data-theme="light"] .topbar-greeting-text {
   color: #0F172A !important;
 }
 
-body:not(.theme-dark) #desktop-search-input::placeholder {
-  color: #94A3B8 !important;
+body:not(.theme-dark) .topbar-greeting-name,
+body.theme-light .topbar-greeting-name,
+[data-theme="light"] .topbar-greeting-name,
+body:not(.theme-dark) .topbar-greeting-brand,
+body.theme-light .topbar-greeting-brand,
+[data-theme="light"] .topbar-greeting-brand {
+  color: #0073FF !important;
 }
 
-#btn-desktop-search-go:not(:disabled),
-body:not(.theme-dark) #btn-desktop-search-go:not(:disabled) {
-  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
-  color: #FFFFFF !important;
-  border: 1px solid rgba(37, 99, 235, 0.35) !important;
-  opacity: 1 !important;
-  cursor: pointer !important;
-}
-
-#btn-desktop-search-go:not(:disabled) svg,
-body:not(.theme-dark) #btn-desktop-search-go:not(:disabled) svg {
-  color: #FFFFFF !important;
-  stroke: #FFFFFF !important;
-}
-
-#btn-desktop-search-go:not(:disabled):hover,
-body:not(.theme-dark) #btn-desktop-search-go:not(:disabled):hover {
-  background: linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%) !important;
-}
-
-#btn-desktop-search-go:disabled {
-  background: #334155 !important;
-  color: #94A3B8 !important;
-  border: 1px solid #475569 !important;
-  opacity: 0.45 !important;
-  cursor: not-allowed !important;
-  box-shadow: none !important;
-  transform: translateY(-50%) !important;
-}
-
-body:not(.theme-dark) button#btn-desktop-search-go:disabled {
-  background: #CBD5E1 !important;
-  color: #64748B !important;
-  border: 1px solid #CBD5E1 !important;
-  opacity: 0.65 !important;
-  cursor: not-allowed !important;
-  box-shadow: none !important;
-  transform: translateY(-50%) !important;
-}
-
-#btn-desktop-search-go:disabled svg {
-  color: #94A3B8 !important;
-  stroke: #94A3B8 !important;
-}
-
-body:not(.theme-dark) button#btn-desktop-search-go:disabled svg {
-  color: #64748B !important;
-  stroke: #64748B !important;
+body:not(.theme-dark) .topbar-greeting-icon,
+body.theme-light .topbar-greeting-icon,
+[data-theme="light"] .topbar-greeting-icon {
+  background-color: #EFF6FF !important;
+  color: #0073FF !important;
+  border-color: #BFDBFE !important;
 }
 
 body:not(.theme-dark) .desktop-topbar .bg-slate-900 {
