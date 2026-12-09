@@ -562,7 +562,7 @@ class RideCompareApp {
     const greetingHtml = safeName
       ? `${timeGreeting}, <span class="topbar-greeting-name">${safeName}</span>`
       : `${timeGreeting}`;
-    const destHtml = `Where do you want to go?`;
+    const destHtml = `What's your destination today?`;
     const welcomeHtml = `<span class="topbar-greeting-brand">Ridecompare</span> welcome's you`;
 
     if (showWelcomeFirst) {

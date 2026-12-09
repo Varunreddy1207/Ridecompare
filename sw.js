@@ -1,11 +1,11 @@
 // VOZX RideCompare Service Worker (PWA Offline Support with Network-First Strategy)
-const CACHE_NAME = 'ridecompare-offline-v125';
+const CACHE_NAME = 'ridecompare-offline-v126';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/styles.css?v=117',
   './js/api.js?v=10',
-  './js/app.js?v=154',
+  './js/app.js?v=155',
   './js/profile.js?v=53',
   './js/audio.js?v=28',
   './assets/images/logo_cropped_clean.png',
