@@ -1486,9 +1486,9 @@ class RideCompareApp {
       return;
     }
 
-    // New / Unauthenticated User: Open the Login portal
+    // New / Unauthenticated User: Open Create Account by default
     setTimeout(() => {
-      this.openAuthModal('login');
+      this.openAuthModal('signup');
     }, 180);
   }
 
@@ -1547,9 +1547,9 @@ class RideCompareApp {
     );
   }
 
-  requireLoginPrompt(promptMessage = 'Please log in or create an account to continue') {
+  requireLoginPrompt(promptMessage = 'Create an account or log in to continue') {
     if (this.isUserAuthenticated()) return true;
-    this.openAuthModal('login', promptMessage);
+    this.openAuthModal('signup', promptMessage);
     return false;
   }
 
@@ -1592,7 +1592,7 @@ class RideCompareApp {
     }, true);
   }
 
-  openAuthModal(tab = 'login', promptMessage = null) {
+  openAuthModal(tab = 'signup', promptMessage = null) {
     if (window.soundFX && window.soundFX.playTap) window.soundFX.playTap();
     const modal = document.getElementById('auth-modal');
     if (!modal) return;
@@ -1631,6 +1631,8 @@ class RideCompareApp {
     if (successBox) successBox.classList.add('hidden');
     const tabContainer = document.getElementById('auth-tab-container');
     if (tabContainer) tabContainer.classList.remove('hidden');
+    const moreSection = document.getElementById('auth-more-portals-section');
+    if (moreSection) moreSection.classList.remove('hidden');
     this.clearAuthErrors();
     this.clearAuthSuccess();
     this.resetPasswordVisibility();
@@ -1648,7 +1650,7 @@ class RideCompareApp {
     }
   }
 
-  switchAuthTab(tab = 'login') {
+  switchAuthTab(tab = 'signup') {
     this.resetAuthPortalsToggle();
     if (this.authRedirectTimer) {
       clearTimeout(this.authRedirectTimer);
@@ -1665,6 +1667,8 @@ class RideCompareApp {
     if (successBox) successBox.classList.add('hidden');
     const tabContainer = document.getElementById('auth-tab-container');
     if (tabContainer) tabContainer.classList.remove('hidden');
+    const moreSection = document.getElementById('auth-more-portals-section');
+    if (moreSection) moreSection.classList.remove('hidden');
 
     const loginTab = document.getElementById('tab-auth-login');
     const signupTab = document.getElementById('tab-auth-signup');
@@ -2045,6 +2049,8 @@ class RideCompareApp {
     if (signupForm) signupForm.classList.add('hidden');
     if (loginForm) loginForm.classList.add('hidden');
     if (tabContainer) tabContainer.classList.add('hidden');
+    const moreSection = document.getElementById('auth-more-portals-section');
+    if (moreSection) moreSection.classList.add('hidden');
     if (errorBanner) errorBanner.classList.add('hidden');
     if (modalTitle) modalTitle.textContent = 'Login Successful';
     if (modalSub) modalSub.textContent = 'Authentication completed successfully';
@@ -2098,6 +2104,8 @@ class RideCompareApp {
     if (signupForm) signupForm.classList.add('hidden');
     if (loginForm) loginForm.classList.add('hidden');
     if (tabContainer) tabContainer.classList.add('hidden');
+    const moreSection = document.getElementById('auth-more-portals-section');
+    if (moreSection) moreSection.classList.add('hidden');
     if (errorBanner) errorBanner.classList.add('hidden');
     if (modalTitle) modalTitle.textContent = 'Account Created';
     if (modalSub) modalSub.textContent = 'Registration completed successfully';
