@@ -2059,13 +2059,14 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
 
         <!-- Live Status Indicators -->
         <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300">
-            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-            <span>GPS Active: Ichalkaranji / Pune</span>
+          <div id="desktop-topbar-gps-pill" onclick="app.refreshTopbarGpsAndWeather()" title="Current GPS location (Click to refresh)" class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300 cursor-pointer hover:border-blue-500/40 transition-colors">
+            <span id="desktop-topbar-gps-dot" class="w-2 h-2 rounded-full bg-green-500 animate-pulse flex-shrink-0"></span>
+            <span id="desktop-topbar-gps-text" class="max-w-[280px] truncate">GPS: Detecting location...</span>
           </div>
 
-          <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300">
-            <span>☀️ 28°C Clear</span>
+          <div id="desktop-topbar-weather-pill" title="Current local temperature" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300 whitespace-nowrap">
+            <span id="desktop-topbar-weather-icon">🌤️</span>
+            <span id="desktop-topbar-weather-text">--°C</span>
           </div>
 
           <button id="btn-notification-bell" class="btn-notification-bell relative p-2 rounded-full bg-blue-600 hover:bg-blue-500 border border-blue-500 text-white shadow-sm transition-all" aria-label="Notifications" title="Notifications">
@@ -9230,7 +9231,7 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <script src="js/bcrypt.min.js"></script>
   <script src="js/api.js?v=10"></script>
   <script src="js/audio.js?v=28"></script>
-  <script src="js/app.js?v=156"></script>
+  <script src="js/app.js?v=157"></script>
 
   <!-- Service Worker for Offline PWA Support -->
   <script>

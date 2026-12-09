@@ -192,6 +192,7 @@ class RideCompareApp {
     this.isCurrentRouteServiceable = true;
     this.nearbyPlacesCache = {};
     this.locationSearchCache = {};
+    this.weatherCache = {};
     this.detectedUserAreaName = '';
     this.currentNearbyPlaces = [];
     this._hasManualTempSelection = false;
@@ -5182,6 +5183,7 @@ class RideCompareApp {
 
         const result = await this.fetchNearbyFamousPlaces(lat, lng, this.locationPickerMode || mode, forceRefresh);
         const areaName = result?.areaName || this.detectedUserAreaName || 'Your Area';
+        this.updateTopbarLocationAndWeather(lat, lng, areaName, true);
 
         // Update home pickup label if user explicitly tapped Detect or wasn't customized yet
         if (forceRefresh || !this.hasPickupSelected) {
@@ -5228,6 +5230,9 @@ class RideCompareApp {
       this.detectedUserAreaName = cached.areaName || this.detectedUserAreaName;
       this.currentNearbyPlaces = cached.places;
       this.updateModalDetectedLocationLabel(cached.areaName, false);
+      if (cached.areaName) {
+        this.updateTopbarLocationAndWeather(lat, lng, cached.areaName, true);
+      }
       this.renderLocationPresets(mode, cached.places);
       return cached;
     }
@@ -5317,6 +5322,7 @@ class RideCompareApp {
     }
     if (areaName) {
       this.detectedUserAreaName = areaName;
+      this.updateTopbarLocationAndWeather(lat, lng, areaName, true);
     }
 
     // Merge curated local famous places + live Overpass famous places cleanly
@@ -6367,8 +6373,212 @@ class RideCompareApp {
   // REAL-TIME GPS LIVE LOCATION AUTO-DETECTOR
   // Automatically detects user's live GPS coordinates on startup & fills Current Location
   // =========================================================================
+  mapWeatherCodeToInfo(code, isDay = 1) {
+    const c = Number(code);
+    if (c === 0) return { icon: isDay ? '☀️' : '🌙', label: 'Clear' };
+    if (c === 1 || c === 2) return { icon: isDay ? '⛅' : '☁️', label: 'Partly Cloudy' };
+    if (c === 3) return { icon: '☁️', label: 'Cloudy' };
+    if (c === 45 || c === 48) return { icon: '🌫️', label: 'Foggy' };
+    if (c >= 51 && c <= 57) return { icon: '🌦️', label: 'Drizzle' };
+    if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { icon: '🌧️', label: 'Rain' };
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { icon: '❄️', label: 'Snow' };
+    if (c >= 95) return { icon: '⛈️', label: 'Storm' };
+    return { icon: isDay ? '☀️' : '🌙', label: 'Clear' };
+  }
+
+  setTopbarGpsPill(locationLabel, isLive = true) {
+    const textEl = document.getElementById('desktop-topbar-gps-text');
+    const dotEl = document.getElementById('desktop-topbar-gps-dot');
+    const pillEl = document.getElementById('desktop-topbar-gps-pill');
+    const clean = (locationLabel || '').trim() || 'Current Location';
+    if (textEl) {
+      textEl.textContent = isLive ? `GPS Active: ${clean}` : `Location: ${clean}`;
+    }
+    if (dotEl) {
+      dotEl.className = isLive
+        ? 'w-2 h-2 rounded-full bg-green-500 animate-pulse flex-shrink-0'
+        : 'w-2 h-2 rounded-full bg-amber-400 flex-shrink-0';
+    }
+    if (pillEl) {
+      pillEl.title = `${isLive ? 'Live GPS' : 'Approximate Location'}: ${clean}`;
+    }
+  }
+
+  setTopbarWeatherPill(tempC, icon = '☀️', condition = 'Clear', areaLabel = '') {
+    const iconEl = document.getElementById('desktop-topbar-weather-icon');
+    const textEl = document.getElementById('desktop-topbar-weather-text');
+    const pillEl = document.getElementById('desktop-topbar-weather-pill');
+    const rounded = Number.isFinite(Number(tempC)) ? Math.round(Number(tempC)) : null;
+    if (iconEl) iconEl.textContent = icon;
+    if (textEl) {
+      textEl.textContent = rounded !== null ? `${rounded}°C ${condition}` : `--°C`;
+    }
+    if (pillEl && rounded !== null) {
+      pillEl.title = areaLabel
+        ? `Current weather in ${areaLabel}: ${rounded}°C, ${condition}`
+        : `Current local weather: ${rounded}°C, ${condition}`;
+    }
+  }
+
+  async fetchLiveWeatherForCoords(lat, lng, areaLabel = '') {
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return null;
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+    const cacheKey = `${latNum.toFixed(2)},${lngNum.toFixed(2)}`;
+    const now = Date.now();
+
+    if (!this.weatherCache) this.weatherCache = {};
+    const cached = this.weatherCache[cacheKey];
+    if (cached && (now - cached.fetchedAt) < 10 * 60 * 1000) {
+      this.setTopbarWeatherPill(cached.temp, cached.icon, cached.label, areaLabel || cached.areaLabel);
+      return cached;
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latNum.toFixed(4)}&longitude=${lngNum.toFixed(4)}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        const cur = data && data.current;
+        if (cur && Number.isFinite(Number(cur.temperature_2m))) {
+          const info = this.mapWeatherCodeToInfo(cur.weather_code, cur.is_day);
+          const entry = {
+            temp: Number(cur.temperature_2m),
+            icon: info.icon,
+            label: info.label,
+            areaLabel,
+            fetchedAt: now
+          };
+          this.weatherCache[cacheKey] = entry;
+          this.setTopbarWeatherPill(entry.temp, entry.icon, entry.label, areaLabel);
+          return entry;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async reverseGeocodeAreaName(lat, lng) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+        { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
+      );
+      clearTimeout(timeoutId);
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.address) {
+          const a = data.address;
+          const primary = a.amenity || a.building || a.shop || a.tourism || a.suburb || a.neighbourhood || a.village || a.road || a.city_district || '';
+          const secondary = a.city || a.town || a.municipality || a.county || a.state_district || a.state || '';
+          const shortLabel = (primary && secondary && primary.toLowerCase() !== secondary.toLowerCase())
+            ? `${primary}, ${secondary}`
+            : (primary || secondary || '');
+          if (shortLabel) {
+            return { primary, secondary, shortLabel, displayName: data.display_name || shortLabel };
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      const bdcRes = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timeoutId);
+      if (bdcRes.ok) {
+        const bdc = await bdcRes.json();
+        const primary = bdc.locality || '';
+        const secondary = bdc.city || bdc.principalSubdivision || '';
+        const shortLabel = (primary && secondary && primary.toLowerCase() !== secondary.toLowerCase())
+          ? `${primary}, ${secondary}`
+          : (primary || secondary || '');
+        if (shortLabel) {
+          return { primary, secondary, shortLabel, displayName: shortLabel };
+        }
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  async updateTopbarLocationAndWeather(lat, lng, knownAreaLabel = '', isLive = true) {
+    let areaLabel = (knownAreaLabel || '').trim();
+    if (areaLabel && !/^current location$/i.test(areaLabel)) {
+      this.detectedUserAreaName = areaLabel;
+      this.setTopbarGpsPill(areaLabel, isLive);
+    } else if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+      this.setTopbarGpsPill(`${Number(lat).toFixed(2)}, ${Number(lng).toFixed(2)}`, isLive);
+      const geo = await this.reverseGeocodeAreaName(lat, lng);
+      if (geo && geo.shortLabel) {
+        areaLabel = geo.shortLabel;
+        this.detectedUserAreaName = areaLabel;
+        this.setTopbarGpsPill(areaLabel, isLive);
+      }
+    }
+    if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+      await this.fetchLiveWeatherForCoords(lat, lng, areaLabel);
+    }
+  }
+
+  async detectApproximateLocationViaIp() {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      const res = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        const lat = parseFloat(data.latitude);
+        const lng = parseFloat(data.longitude);
+        const label = [data.city, data.region].filter(Boolean).join(', ');
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          return { lat, lng, label: label || 'Current Region' };
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  refreshTopbarGpsAndWeather() {
+    if (!this.requireLoginPrompt('Please log in to refresh live GPS & weather')) return;
+    this.setTopbarGpsPill('Updating GPS...', true);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          this.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 15) };
+          this.isLiveGpsActive = true;
+          this.updateTopbarLocationAndWeather(pos.coords.latitude, pos.coords.longitude, '', true);
+        },
+        async () => {
+          const ipLoc = await this.detectApproximateLocationViaIp();
+          if (ipLoc) {
+            this.updateTopbarLocationAndWeather(ipLoc.lat, ipLoc.lng, ipLoc.label, false);
+          }
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+      );
+    } else {
+      this.detectApproximateLocationViaIp().then((ipLoc) => {
+        if (ipLoc) this.updateTopbarLocationAndWeather(ipLoc.lat, ipLoc.lng, ipLoc.label, false);
+      });
+    }
+  }
+
   autoDetectLiveLocation(silent = true) {
     const pickupText = document.getElementById('home-pickup-text');
+    // Ensure topbar GPS + temperature updates even if user already picked a custom pickup
+    if (this.isLiveGpsActive && this.userCoords) {
+      this.updateTopbarLocationAndWeather(this.userCoords.lat, this.userCoords.lng, this.detectedUserAreaName || '', true);
+    }
     // If user already manually selected a custom named place (other than Current Location), keep it
     if (this.hasPickupSelected && this.pickupLocationName && 
         this.pickupLocationName.toLowerCase() !== 'current location' && 
@@ -6391,11 +6601,14 @@ class RideCompareApp {
     }
 
     if (!navigator.geolocation) {
-      if (!this.userCoords) {
-        this.userCoords = { lat: 16.7028, lng: 74.2405, accuracy: 50 };
-        this.pickupCoords = { lat: 16.7028, lng: 74.2405 };
-        this.currentLiveLocationCoords = { lat: 16.7028, lng: 74.2405 };
-      }
+      this.detectApproximateLocationViaIp().then((ipLoc) => {
+        if (ipLoc) {
+          this.userCoords = { lat: ipLoc.lat, lng: ipLoc.lng, accuracy: 500 };
+          this.updateTopbarLocationAndWeather(ipLoc.lat, ipLoc.lng, ipLoc.label, false);
+        } else if (this.userCoords) {
+          this.updateTopbarLocationAndWeather(this.userCoords.lat, this.userCoords.lng, this.detectedUserAreaName || '', false);
+        }
+      }).catch(() => {});
       return;
     }
 
@@ -6414,37 +6627,20 @@ class RideCompareApp {
 
         let primaryName = 'Current Location';
         let detailName = `Live GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        let shortAreaLabel = '';
 
-        // Reverse-geocode in background to enrich street/neighborhood name
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 3500);
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-            { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
-          );
-          clearTimeout(timeoutId);
-
-          if (response.ok) {
-            const data = await response.json();
-            if (data && data.address) {
-              const a = data.address;
-              const primary = a.amenity || a.building || a.shop || a.tourism || a.road || a.suburb || a.neighbourhood || a.village || a.city_district || '';
-              const secondary = a.city || a.town || a.municipality || a.county || a.state_district || a.state || '';
-              if (primary) {
-                primaryName = `Current Location (${primary})`;
-                detailName = secondary ? `${primary}, ${secondary}` : primary;
-              } else if (secondary) {
-                primaryName = `Current Location (${secondary})`;
-                detailName = secondary;
-              } else if (data.display_name) {
-                const parts = data.display_name.split(',');
-                primaryName = `Current Location (${parts[0].trim()})`;
-                detailName = parts.slice(0, 3).join(', ').trim();
-              }
-            }
+        const geo = await this.reverseGeocodeAreaName(lat, lng);
+        if (geo) {
+          if (geo.primary) {
+            primaryName = `Current Location (${geo.primary})`;
+          } else if (geo.secondary) {
+            primaryName = `Current Location (${geo.secondary})`;
           }
-        } catch (_) {}
+          detailName = geo.shortLabel || geo.displayName || detailName;
+          shortAreaLabel = geo.shortLabel || geo.secondary || geo.primary || '';
+        }
+
+        this.updateTopbarLocationAndWeather(lat, lng, shortAreaLabel, true);
 
         if (!silent || this.hasPickupSelected) {
           this.pickupLocationName = primaryName;
@@ -6481,10 +6677,16 @@ class RideCompareApp {
               (livePos) => {
                 const liveLat = livePos.coords.latitude;
                 const liveLng = livePos.coords.longitude;
+                const movedKm = this.userCoords
+                  ? this.calculateHaversineDistance(this.userCoords.lat, this.userCoords.lng, liveLat, liveLng)
+                  : 999;
                 this.userCoords = { lat: liveLat, lng: liveLng, accuracy: Math.round(livePos.coords.accuracy || 15) };
                 if (this.hasPickupSelected && this.pickupLocationName && this.pickupLocationName.includes('Current Location')) {
                   this.pickupCoords = { lat: liveLat, lng: liveLng };
                   this.currentLiveLocationCoords = { lat: liveLat, lng: liveLng };
+                }
+                if (movedKm > 1) {
+                  this.updateTopbarLocationAndWeather(liveLat, liveLng, '', true);
                 }
               },
               () => {},
@@ -6497,17 +6699,25 @@ class RideCompareApp {
           this.showToast(`📍 Live Location Detected: ${primaryName}`, 'success');
         }
       },
-      (err) => {
+      async (err) => {
         this.isLocatingUser = false;
-        // Graceful fallback to default area coordinates so app continues seamlessly
-        if (!this.userCoords) {
-          this.userCoords = { lat: 16.7028, lng: 74.2405, accuracy: 50 };
-          this.pickupCoords = { lat: 16.7028, lng: 74.2405 };
-          this.currentLiveLocationCoords = { lat: 16.7028, lng: 74.2405 };
+        const ipLoc = await this.detectApproximateLocationViaIp();
+        if (ipLoc) {
+          this.userCoords = { lat: ipLoc.lat, lng: ipLoc.lng, accuracy: 500 };
+          this.pickupCoords = { lat: ipLoc.lat, lng: ipLoc.lng };
+          this.currentLiveLocationCoords = { lat: ipLoc.lat, lng: ipLoc.lng };
+          await this.updateTopbarLocationAndWeather(ipLoc.lat, ipLoc.lng, ipLoc.label, false);
+        } else {
+          if (!this.userCoords) {
+            this.userCoords = { lat: 16.7028, lng: 74.2405, accuracy: 50 };
+            this.pickupCoords = { lat: 16.7028, lng: 74.2405 };
+            this.currentLiveLocationCoords = { lat: 16.7028, lng: 74.2405 };
+          }
+          await this.updateTopbarLocationAndWeather(this.userCoords.lat, this.userCoords.lng, this.detectedUserAreaName || '', false);
         }
         if (!silent) {
           this.pickupLocationName = 'Current Location';
-          this.pickupLocationFull = 'Kolhapur Central Area';
+          this.pickupLocationFull = (ipLoc && ipLoc.label) ? ipLoc.label : 'Current Area';
           this.hasPickupSelected = true;
 
           const currentPickupText = document.getElementById('home-pickup-text');
@@ -6515,12 +6725,12 @@ class RideCompareApp {
             currentPickupText.textContent = 'Current Location';
             currentPickupText.classList.remove('placeholder');
             currentPickupText.classList.remove('animate-pulse');
-            currentPickupText.title = 'Current Location (Default Area)';
+            currentPickupText.title = `Current Location (${this.pickupLocationFull})`;
           }
 
-          let errMsg = 'Location permission denied. Using default area.';
-          if (err && err.code === 2) errMsg = 'Location unavailable. Using default area.';
-          else if (err && err.code === 3) errMsg = 'Location timed out. Using default area.';
+          let errMsg = 'Location permission denied. Using approximate area.';
+          if (err && err.code === 2) errMsg = 'Location unavailable. Using approximate area.';
+          else if (err && err.code === 3) errMsg = 'Location timed out. Using approximate area.';
           this.showToast(errMsg, 'warning');
         }
       },
