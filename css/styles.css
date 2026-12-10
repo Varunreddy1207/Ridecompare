@@ -90,14 +90,13 @@ html, body {
   min-height: 100dvh;
   display: none;
   opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .screen-page.active {
   display: flex !important;
   opacity: 1 !important;
-  transform: translateY(0) !important;
+  transform: none !important;
 }
 
 /* ==========================================================================
@@ -3936,8 +3935,24 @@ body:not(.theme-dark) #booking-confirmed-modal button:active {
   }
 }
 
-/* 4. Mobile & Tablet (< 1024px): Compact Bottom Padding & Clean Layout */
+/* 4. Mobile & Tablet (< 1024px): Fixed Top Header, Compact Bottom Padding & Clean Layout */
 @media (max-width: 1023px) {
+  .home-mobile-header {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 45 !important;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 20px 12px 20px !important;
+    background: rgba(6, 11, 23, 0.92);
+    border-bottom: 1px solid rgba(30, 41, 59, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  #screen-home:not(.results-active) main {
+    padding-top: calc(74px + env(safe-area-inset-top, 0px)) !important;
+  }
   #screen-home > div:last-child,
   #screen-history > div:last-child,
   #screen-saved > div:last-child,

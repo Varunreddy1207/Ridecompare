@@ -51,7 +51,7 @@
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA4LfkJpAF7Ggz83bF--j3vPztxlzrxPxg&libraries=places,geometry" async defer></script>
 
   <!-- Custom Master Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=117">
+  <link rel="stylesheet" href="css/styles.css?v=118">
 
   <style>
     /* Strict Responsive Display Rules: Bottom Nav for Mobile & Tablet (< 1024px) */
@@ -514,7 +514,9 @@
     body:has(#auth-modal.show) #desktop-sidebar,
     body.auth-modal-open #desktop-sidebar,
     body:has(#auth-modal.show) .desktop-topbar,
-    body.auth-modal-open .desktop-topbar {
+    body.auth-modal-open .desktop-topbar,
+    body:has(#auth-modal.show) .home-mobile-header,
+    body.auth-modal-open .home-mobile-header {
       display: none !important;
       visibility: hidden !important;
       opacity: 0 !important;
