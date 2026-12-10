@@ -51,7 +51,7 @@
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA4LfkJpAF7Ggz83bF--j3vPztxlzrxPxg&libraries=places,geometry" async defer></script>
 
   <!-- Custom Master Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=118">
+  <link rel="stylesheet" href="css/styles.css?v=121">
 
   <style>
     /* Strict Responsive Display Rules: Bottom Nav for Mobile & Tablet (< 1024px) */
@@ -1319,7 +1319,7 @@
       #screen-history > div:last-child,
       #screen-saved > div:last-child,
       #screen-profile > div:last-child {
-        padding-bottom: 80px !important;
+        padding-bottom: 96px !important;
       }
       #screen-profile main {
         min-height: auto !important;
@@ -9086,33 +9086,33 @@ body.theme-light #history-detail-modal button.bg-gradient-to-r {
   <nav id="app-bottom-nav" class="app-bottom-nav flex lg:hidden" aria-label="Bottom Navigation">
     <div class="bottom-nav-inner">
       <!-- 1. Home -->
-      <button onclick="app.switchTab('home')" class="mob-nav-btn active" data-tab="home" id="mob-nav-home" aria-label="Home">
-        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-        <span>Home</span>
+      <button onclick="app.switchTab('home')" class="mob-nav-btn active" data-tab="home" id="mob-nav-home" aria-label="Home" title="Home">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12.71 2.29a1 1 0 0 0-1.42 0l-8 7.5A1 1 0 0 0 3 10.5V19a2 2 0 0 0 2 2h3.5a1 1 0 0 0 1-1v-4.5a2.5 2.5 0 0 1 5 0V20a1 1 0 0 0 1 1H19a2 2 0 0 0 2-2v-8.5a1 1 0 0 0-.29-.71l-8-7.5z"/></svg>
+        <span class="sr-only">Home</span>
       </button>
 
       <!-- 2. History -->
-      <button onclick="app.switchTab('history')" class="mob-nav-btn" data-tab="history" id="mob-nav-history" aria-label="History">
+      <button onclick="app.switchTab('history')" class="mob-nav-btn" data-tab="history" id="mob-nav-history" aria-label="History" title="History">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span>History</span>
+        <span class="sr-only">History</span>
       </button>
 
       <!-- 3. Saved -->
-      <button onclick="app.switchTab('saved')" class="mob-nav-btn" data-tab="saved" id="mob-nav-saved" aria-label="Saved Places">
+      <button onclick="app.switchTab('saved')" class="mob-nav-btn" data-tab="saved" id="mob-nav-saved" aria-label="Saved Places" title="Saved Places">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-        <span>Saved</span>
+        <span class="sr-only">Saved</span>
       </button>
 
       <!-- 4. Wallet & Offers -->
-      <button onclick="app.switchTab('wallet')" class="mob-nav-btn" data-tab="wallet" id="mob-nav-wallet" aria-label="Wallet & Offers">
+      <button onclick="app.switchTab('wallet')" class="mob-nav-btn" data-tab="wallet" id="mob-nav-wallet" aria-label="Wallet & Offers" title="Wallet & Offers">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-        <span>Wallet</span>
+        <span class="sr-only">Wallet</span>
       </button>
 
       <!-- 5. AI Assistant -->
-      <button onclick="app.switchTab('ai')" class="mob-nav-btn" data-tab="ai" id="mob-nav-ai" aria-label="AI Assistant">
+      <button onclick="app.switchTab('ai')" class="mob-nav-btn" data-tab="ai" id="mob-nav-ai" aria-label="AI Assistant" title="AI Assistant">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-        <span>AI</span>
+        <span class="sr-only">AI</span>
       </button>
     </div>
   </nav>
